@@ -5,8 +5,6 @@ import useReveal from '../hooks/useReveal';
 import backImage from '../assets/back.png';
 import screenImage from '../assets/screen.png';
 
-const CITIES = ['Douala', 'Yaoundé', 'Bafoussam', 'Kribi', 'Limbé', 'Bamenda', 'Garoua', 'Maroua', 'Bertoua', 'Ebolowa', 'Buea', 'Ngaoundéré'];
-
 const STEPS = [
   { icon: 'travel_explore', title: 'Cherchez', text: 'Indiquez votre départ, votre destination et la date : les trajets disponibles s’affichent en direct.' },
   { icon: 'payments', title: 'Réservez', text: 'Versez un petit acompte par Orange Money ou MTN MoMo pour bloquer définitivement votre place.' },
@@ -189,7 +187,7 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 rounded-2xl px-4 py-3 lg:col-span-2">
+              <div className={`lg:col-span-2 ${cell}`}>
                 <span className="material-symbols-outlined text-[22px] text-secondary dark:text-primary-fixed">person</span>
                 <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
                   <div className="flex flex-col">
@@ -261,17 +259,108 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ================= BANDEAU DES VILLES ================= */}
-      <div className="overflow-hidden border-y border-primary/20 bg-primary py-4 text-on-primary" aria-hidden="true">
-        <div className="flex w-max animate-marquee items-center gap-10 font-display text-xl italic">
-          {[...CITIES, ...CITIES].map((city, index) => (
-            <span key={`${city}-${index}`} className="flex items-center gap-10">
-              {city}
-              <span className="text-vip-yellow">✦</span>
-            </span>
+      {/* ================= SCÈNE DE VOYAGE ================= */}
+      <section className="car-journey-section" aria-label="Voiture avec conducteur et passagers en mouvement">
+        <div className="car-panorama" aria-hidden="true">
+          <div className="car-cloud car-cloud-one" />
+          <div className="car-cloud car-cloud-two" />
+          <div className="car-sun" />
+          <div className="car-skyline" />
+          <div className="car-road-line car-road-line-one" />
+          <div className="car-road-line car-road-line-two" />
+        </div>
+
+        <div className="car-lottie-wrap" role="img" aria-label="Voiture jaune avec conducteur et passagers en mouvement">
+          <svg className="car-lottie" viewBox="0 0 520 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="yellowCarPaint" x1="70" y1="90" x2="478" y2="195" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#FFF17A" />
+                <stop offset="0.42" stopColor="#FACC15" />
+                <stop offset="1" stopColor="#D6A400" />
+              </linearGradient>
+              <linearGradient id="yellowCarGlass" x1="190" y1="72" x2="400" y2="132" gradientUnits="userSpaceOnUse">
+                <stop stopColor="#DDF8FC" />
+                <stop offset="0.58" stopColor="#88BCC9" />
+                <stop offset="1" stopColor="#456B73" />
+              </linearGradient>
+            </defs>
+
+            <ellipse cx="260" cy="220" rx="205" ry="16" fill="#111827" fillOpacity="0.38" />
+
+            <path d="M67 169C75 146 91 128 118 114L178 94C210 82 232 71 258 71H326C356 71 382 83 402 103L447 128C465 137 478 153 482 172L474 194H57L63 184C65 178 61 173 67 169Z" fill="url(#yellowCarPaint)" stroke="#064E3B" strokeWidth="8" strokeLinejoin="round" />
+
+            <path d="M178 94L214 76C230 68 246 64 267 64H326C350 64 369 73 386 89L409 112H169L178 94Z" fill="#B9D9DE" stroke="#064E3B" strokeWidth="7" strokeLinejoin="round" />
+
+            <path d="M192 98L222 77C233 70 246 67 268 67V112H183L192 98Z" fill="url(#yellowCarGlass)" stroke="#173D3A" strokeWidth="5" />
+            <path d="M275 67H326C347 67 363 74 379 90L399 112H275V67Z" fill="url(#yellowCarGlass)" stroke="#173D3A" strokeWidth="5" />
+            <path d="M272 67V112" stroke="#173D3A" strokeWidth="6" />
+
+            <g className="car-driver">
+              <circle cx="242" cy="94" r="16" fill="#805039" />
+              <path d="M226 94C228 80 236 73 247 73C258 73 265 82 262 96H226Z" fill="#17251E" />
+              <path d="M228 108C235 101 251 101 258 108V112H220L228 108Z" fill="#F7FAF8" />
+              <path d="M246 108L267 119" stroke="#805039" strokeWidth="7" strokeLinecap="round" />
+            </g>
+
+            <g className="car-passenger">
+              <circle cx="310" cy="94" r="15" fill="#91624A" />
+              <path d="M295 94C297 80 304 74 313 74C325 74 331 83 328 96H295Z" fill="#F7FAF8" />
+              <path d="M297 107C303 101 317 101 325 107V112H292L297 107Z" fill="#CBD5D1" />
+            </g>
+
+            <g className="car-passenger">
+              <circle cx="352" cy="96" r="14" fill="#60432F" />
+              <path d="M338 96C339 82 346 76 354 76C365 76 371 85 368 98H338Z" fill="#17251E" />
+              <path d="M338 109C345 102 357 102 365 109V112H334L338 109Z" fill="#D62828" />
+            </g>
+
+            <path d="M184 112V193M274 112V193M404 112L426 193" stroke="#B68B00" strokeWidth="4" />
+            <path d="M238 139H263M286 139H311M381 139H397" stroke="#FFF5A8" strokeWidth="5" strokeLinecap="round" />
+
+            <path d="M448 123C464 131 477 140 483 153L467 159L442 147L448 123Z" fill="#FFF8C4" stroke="#064E3B" strokeWidth="5" />
+            <path d="M48 164L74 157L91 174L62 181L48 164Z" fill="#D62828" />
+            <path d="M184 116L164 123C158 125 155 130 157 136L184 132V116Z" fill="#064E3B" stroke="#043D2E" strokeWidth="5" />
+            <path d="M408 116L429 123C435 125 438 130 436 136L407 132V116Z" fill="#064E3B" stroke="#043D2E" strokeWidth="5" />
+
+            <g className="car-wheel car-wheel-back">
+              <circle cx="143" cy="192" r="44" fill="#0D1512" stroke="#AEB9B4" strokeWidth="8" />
+              <circle cx="143" cy="192" r="25" fill="#DCE5E1" stroke="#4B5A55" strokeWidth="5" />
+              <circle cx="143" cy="192" r="8" fill="#7F8D88" />
+              <path d="M143 168V216M119 192H167M126 175L160 209M160 175L126 209" stroke="#68756F" strokeWidth="4" strokeLinecap="round" />
+            </g>
+
+            <g className="car-wheel car-wheel-front">
+              <circle cx="408" cy="192" r="44" fill="#0D1512" stroke="#AEB9B4" strokeWidth="8" />
+              <circle cx="408" cy="192" r="25" fill="#DCE5E1" stroke="#4B5A55" strokeWidth="5" />
+              <circle cx="408" cy="192" r="8" fill="#7F8D88" />
+              <path d="M408 168V216M384 192H432M391 175L425 209M425 175L391 209" stroke="#68756F" strokeWidth="4" strokeLinecap="round" />
+            </g>
+
+            <path d="M95 145C119 136 145 128 174 119" stroke="#FFFFFF" strokeOpacity="0.58" strokeWidth="7" strokeLinecap="round" />
+          </svg>
+        </div>
+      </section>
+
+      <section className="car-cta page py-8 sm:py-10">
+        <div className="flex flex-col items-center justify-between gap-5 text-center md:flex-row md:text-left">
+          <div>
+            <p className="eyebrow">Partez en toute sérénité</p>
+            <h2 className="mt-2 font-headline-lg text-slate-dark dark:text-white">Votre voyage commence ici</h2>
+          </div>
+          <Link to="/reservations" className="btn btn-primary px-7">
+            <span className="material-symbols-outlined text-[20px]">confirmation_number</span>
+            Réserver maintenant
+          </Link>
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-slate-border/70 pt-5 text-center dark:border-slate-800 md:grid-cols-4">
+          {['35 000+ trajets', 'Conducteurs vérifiés', 'Paiement Mobile Money', 'Voyages sûrs'].map((info) => (
+            <p key={info} className="flex items-center justify-center gap-2 font-label-md text-on-surface-variant dark:text-slate-300">
+              <span className="material-symbols-outlined text-[18px] text-primary dark:text-primary-fixed">verified</span>
+              {info}
+            </p>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* ================= TRAJETS ================= */}
       <section className="page py-space-xl lg:py-20">
