@@ -99,7 +99,7 @@
 
   /* Surfaces */
   .card {
-    @apply rounded-2xl border border-slate-border/70 bg-surface-container-lowest shadow-md dark:border-slate-800 dark:bg-slate-900;
+    @apply border shadow-md rounded-2xl border-slate-border/70 bg-surface-container-lowest dark:border-slate-800 dark:bg-slate-900;
   }
 
   .card-lift {
@@ -149,7 +149,7 @@
   }
 
   .btn-sm {
-    @apply min-h-9 rounded-lg px-3 text-label-md;
+    @apply px-3 rounded-lg min-h-9 text-label-md;
   }
 
   /* Reflet qui traverse le bouton principal au survol */
@@ -234,7 +234,7 @@
   }
 
   .modal-panel {
-    @apply w-full max-w-md rounded-3xl border border-white/40 bg-surface-container-lowest p-6 shadow-2xl dark:border-white/10 dark:bg-slate-900;
+    @apply w-full max-w-md p-6 border shadow-2xl rounded-3xl border-white/40 bg-surface-container-lowest dark:border-white/10 dark:bg-slate-900;
     animation: scale-in 0.25s ease-out;
 }
 
@@ -430,4 +430,207 @@ textarea::placeholder {
 input:disabled,
 button:disabled {
   cursor: not-allowed;
+}
+
+/* =========================================================
+   SCÈNE VOITURE RESPONSIVE
+========================================================= */
+.car-journey-section {
+  position: relative;
+  width: 100vw;
+  height: clamp(220px, 19vw, 340px);
+  left: 50%;
+  margin-left: -50vw;
+  overflow: hidden;
+  background: #a9d8f5;
+  isolation: isolate;
+}
+
+.car-lottie-wrap {
+  position: absolute;
+  z-index: 6;
+  left: -280px;
+  bottom: 12%;
+  width: clamp(220px, 18vw, 253px);
+  height: 58%;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 10px 8px rgba(0, 0, 0, 0.22));
+  animation: car-drive 12s linear infinite;
+}
+
+.car-lottie {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-1deg);
+  transform-origin: center bottom;
+  animation: car-bounce 0.42s ease-in-out infinite alternate;
+}
+
+@keyframes car-drive {
+  from { left: calc(-1 * clamp(220px, 18vw, 253px)); }
+  to { left: calc(100vw + clamp(220px, 18vw, 253px)); }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+  .car-journey-section { height: 220px; }
+  .car-lottie-wrap {
+    width: 220px;
+    height: 58%;
+    bottom: 12%;
+  }
+  @keyframes car-drive {
+    from { left: -220px; }
+    to { left: calc(100vw + 220px); }
+  }
+}
+
+@media (max-width: 640px) {
+  .car-journey-section {
+    width: 100vw;
+    height: 170px;
+    left: 50%;
+    margin-left: -50vw;
+  }
+  .car-lottie-wrap {
+    left: -190px;
+    width: 190px;
+    height: 62%;
+    bottom: 10%;
+  }
+  .car-road-line {
+    height: 4px;
+    background: repeating-linear-gradient(90deg, #f8fafc 0 42px, transparent 42px 76px);
+  }
+  .car-road-line-one { bottom: 14%; }
+  .car-road-line-two { bottom: 30%; }
+  .car-sun { width: 34px; }
+  @keyframes car-drive {
+    from { left: -190px; }
+    to { left: calc(100vw + 190px); }
+  }
+}
+
+.car-panorama {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #86ccef 0%, #cdeaf8 54%, #86ad78 54%, #86ad78 58%, #5f6d66 58%, #5f6d66 61%, #343a40 61%, #252a30 100%);
+}
+
+.car-panorama::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: -5%;
+  right: -5%;
+  bottom: 39%;
+  height: 22%;
+  opacity: .92;
+  background:
+    linear-gradient(135deg, transparent 55%, #66746b 55%) 0 100% / 90px 100% repeat-x,
+    linear-gradient(225deg, transparent 55%, #738178 55%) 45px 100% / 90px 100% repeat-x;
+}
+
+.car-panorama::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 39%;
+  height: 8px;
+  background: #4a5b50;
+  box-shadow: 0 4px 0 rgba(255,255,255,.18);
+}
+
+.car-skyline {
+  position: absolute;
+  z-index: 3;
+  left: -120px;
+  bottom: 39%;
+  width: calc(100% + 240px);
+  height: 30%;
+  background: linear-gradient(90deg, transparent 0 2%, #66747e 2% 8%, transparent 8% 11%, #75838b 11% 18%, transparent 18% 21%, #596873 21% 29%, transparent 29% 35%, #707d84 35% 43%, transparent 43% 47%, #5b6973 47% 55%, transparent 55% 61%, #718078 61% 68%, transparent 68% 72%, #626f77 72% 81%, transparent 81% 85%, #707f88 85% 94%, transparent 94%);
+  clip-path: polygon(0 100%, 0 58%, 3% 58%, 3% 34%, 8% 34%, 8% 72%, 12% 72%, 12% 46%, 18% 46%, 18% 78%, 22% 78%, 22% 38%, 29% 38%, 29% 68%, 34% 68%, 34% 48%, 43% 48%, 43% 76%, 48% 76%, 48% 28%, 55% 28%, 55% 72%, 61% 72%, 61% 48%, 68% 48%, 68% 82%, 73% 82%, 73% 40%, 81% 40%, 81% 64%, 86% 64%, 86% 32%, 94% 32%, 94% 58%, 100% 58%, 100% 100%);
+  animation: car-skyline-move 18s linear infinite;
+}
+
+.car-sun {
+  z-index: 1;
+  right: 9%;
+  top: 11%;
+}
+
+.car-cloud {
+  z-index: 2;
+  background: rgba(255,255,255,.72);
+}
+
+.car-cloud-one { left: 8%; top: 28%; }
+.car-cloud-two { left: 68%; top: 14%; transform: scale(.72); }
+
+.car-road-line {
+  position: absolute;
+  z-index: 5;
+  left: -20%;
+  width: 140%;
+  height: clamp(4px, .55vw, 7px);
+  background: repeating-linear-gradient(90deg, #f8fafc 0 72px, transparent 72px 120px);
+  animation: car-road-move 1s linear infinite;
+}
+
+.car-road-line-one { bottom: 15%; }
+.car-road-line-two { bottom: 31%; opacity: .18; }
+
+.car-wheel-back,
+.car-wheel-front {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: car-wheel-spin .65s linear infinite;
+}
+
+.car-driver,
+.car-passenger {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: car-passenger-bounce 1.25s ease-in-out infinite;
+}
+
+@keyframes car-skyline-move {
+  from { transform: translateX(0); }
+  to { transform: translateX(-120px); }
+}
+
+@keyframes car-road-move {
+  from { transform: translateX(0); }
+  to { transform: translateX(-150px); }
+}
+
+@keyframes car-bounce {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(-3px) rotate(-0.4deg); }
+}
+
+@keyframes car-wheel-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes car-passenger-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car-skyline,
+  .car-road-line,
+  .car-cloud,
+  .car-lottie-wrap,
+  .car-lottie,
+  .car-wheel-back,
+  .car-wheel-front,
+  .car-driver,
+  .car-passenger {
+    animation: none;
+  }
 }
