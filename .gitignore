@@ -9,3 +9,5 @@ build/
 **/.env.local
 **/.env.*.local
 !**/.env.example
+node_modules/
+frontend/dist/
