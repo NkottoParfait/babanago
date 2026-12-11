@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#E5EEFF"/>
+  <path d="M0 120 Q 250 90 480 150 T 800 110" stroke="#CBD5E1" stroke-width="18" fill="none"/>
+  <path d="M120 0 Q 180 240 140 500" stroke="#CBD5E1" stroke-width="14" fill="none"/>
+  <path d="M560 0 Q 520 260 610 500" stroke="#CBD5E1" stroke-width="14" fill="none"/>
+  <!-- Wouri / Sanaga rivers -->
+  <path d="M60 320 C 160 280, 220 390, 310 350 S 470 290, 540 360" stroke="#93C5FD" stroke-width="22" stroke-linecap="round" fill="none" opacity="0.7"/>
+  <!-- Nationale 3 corridor -->
+  <path d="M165 315 C 280 260, 410 250, 615 195" stroke="#00543B" stroke-width="8" stroke-linecap="round"/>
+  <path d="M165 315 C 280 260, 410 250, 615 195" stroke="#9FF4CC" stroke-width="2.5" stroke-dasharray="10 8" stroke-linecap="round"/>
+  <!-- Edéa midpoint -->
+  <circle cx="365" cy="258" r="8" fill="#FFFFFF" stroke="#0B6E4F" stroke-width="4"/>
+  <rect x="325" y="274" width="80" height="24" rx="12" fill="#FFFFFF"/>
+  <text x="365" y="290" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#0F172A">Edéa (Relais)</text>
+  <!-- Douala pin -->
+  <circle cx="165" cy="315" r="14" fill="#0B6E4F"/>
+  <circle cx="165" cy="315" r="5" fill="#FFFFFF"/>
+  <rect x="95" y="268" width="140" height="32" rx="10" fill="#0F172A"/>
+  <text x="165" y="289" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Douala • Deïdo</text>
+  <!-- Yaounde pin -->
+  <circle cx="615" cy="195" r="14" fill="#D62828"/>
+  <circle cx="615" cy="195" r="5" fill="#FFFFFF"/>
+  <rect x="540" y="148" width="150" height="32" rx="10" fill="#0F172A"/>
+  <text x="615" y="169" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Yaoundé • Mvan</text>
+</svg>
