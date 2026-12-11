@@ -27,7 +27,7 @@ export default function DriverSpacePage() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishedTrip, setPublishedTrip] = useState(null);
 
-  const isApprovedDriver = user?.driverStatus === 'APPROVED' || user?.role === 'DRIVER';
+  const isApprovedDriver = user?.driverStatus === 'APPROVED';
 
   const handleApplyDriver = async (e) => {
     e.preventDefault();
@@ -157,7 +157,7 @@ export default function DriverSpacePage() {
             Proposer un trajet & Gérer mon activité
           </h1>
         </div>
-        {!isApprovedDriver && (
+        {!isApprovedDriver && import.meta.env.DEV && (
           <button
             type="button"
             onClick={() =>
