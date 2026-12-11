@@ -49,7 +49,10 @@ export const register = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+    const user = await prisma.user.findUnique({
+      where: { email: email.toLowerCase() },
+      include: { vehicles: true },
+    });
     if (!user) {
       return res.status(401).json({ message: 'Identifiants incorrects.' });
     }

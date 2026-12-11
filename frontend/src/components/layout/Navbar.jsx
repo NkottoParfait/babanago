@@ -12,7 +12,7 @@ export default function Navbar() {
   const navigate = useNavigate();
 
   const isAdmin = user?.role === 'ADMIN';
-  const isDriver = user?.role === 'DRIVER' || user?.driverStatus === 'APPROVED';
+  const isDriver = user?.driverStatus === 'APPROVED';
   const isPassenger = Boolean(user) && !isAdmin && !isDriver;
   const bookingCount = bookings.filter((booking) => booking.status !== 'COMPLETED' && booking.status !== 'CANCELLED').length;
 
@@ -54,13 +54,15 @@ export default function Navbar() {
       ]
     : isDriver
     ? [
-        { to: '/conducteur', label: 'Mes trajets', icon: 'directions_car' },
-        { to: '/reservations', label: 'Réservations', icon: 'confirmation_number', badge: bookingCount },
+        { to: '/dashboard', label: 'Tableau de bord', icon: 'dashboard' },
+        { to: '/dashboard/conducteur/trajets', label: 'Mes trajets publiés', icon: 'directions_car' },
+        { to: '/dashboard/trajets', label: 'Réservations', icon: 'confirmation_number', badge: bookingCount },
       ]
     : isPassenger
     ? [
-        { to: '/reservations', label: 'Mes réservations', icon: 'confirmation_number', badge: bookingCount },
-        { to: '/conducteur', label: 'Devenir conducteur', icon: 'person_add' },
+        { to: '/dashboard', label: 'Tableau de bord', icon: 'dashboard' },
+        { to: '/dashboard/trajets', label: 'Mes réservations', icon: 'confirmation_number', badge: bookingCount },
+        { to: '/dashboard/devenir-conducteur', label: 'Devenir conducteur', icon: 'person_add' },
       ]
     : [];
 
@@ -72,13 +74,15 @@ export default function Navbar() {
       ]
     : isDriver
     ? [
-        { to: '/conducteur', label: 'Mes trajets', icon: 'directions_car' },
-        { to: '/reservations', label: 'Réservations', icon: 'confirmation_number', badge: bookingCount },
+        { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+        { to: '/dashboard/conducteur/trajets', label: 'Trajets', icon: 'directions_car' },
+        { to: '/dashboard/trajets', label: 'Réservations', icon: 'confirmation_number', badge: bookingCount },
       ]
     : isPassenger
     ? [
-        { to: '/reservations', label: 'Réservations', icon: 'confirmation_number', badge: bookingCount },
-        { to: '/conducteur', label: 'Conducteur', icon: 'person_add' },
+        { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
+        { to: '/dashboard/trajets', label: 'Réservations', icon: 'confirmation_number', badge: bookingCount },
+        { to: '/dashboard/devenir-conducteur', label: 'Conducteur', icon: 'person_add' },
       ]
     : [
         { to: '/auth?mode=login', label: 'Connexion', icon: 'login' },
@@ -192,12 +196,12 @@ export default function Navbar() {
                       </Link>
                     ) : (
                       <>
-                        <Link onClick={() => setProfileOpen(false)} className={menuItem} role="menuitem" to="/reservations">
+                        <Link onClick={() => setProfileOpen(false)} className={menuItem} role="menuitem" to="/dashboard/trajets">
                           <span className="material-symbols-outlined">confirmation_number</span>
                           <span className="flex-1">Mes réservations</span>
                           {bookingCount > 0 && <span className="rounded-full bg-alert-red px-2 py-0.5 text-xs text-white">{bookingCount}</span>}
                         </Link>
-                        <Link onClick={() => setProfileOpen(false)} className={menuItem} role="menuitem" to="/conducteur">
+                        <Link onClick={() => setProfileOpen(false)} className={menuItem} role="menuitem" to={isDriver ? '/dashboard/conducteur/trajets' : '/dashboard/devenir-conducteur'}>
                           <span className="material-symbols-outlined">{isDriver ? 'directions_car' : 'person_add'}</span>
                           <span>{isDriver ? 'Espace conducteur' : 'Devenir conducteur'}</span>
                         </Link>

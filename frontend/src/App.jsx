@@ -5,15 +5,32 @@ import Footer from './components/layout/Footer';
 import HomePage from './pages/HomePage';
 import TripDetailsPage from './pages/TripDetailsPage';
 import AuthPage from './pages/AuthPage';
-import BookingsPage from './pages/BookingsPage';
 import DriverSpacePage from './pages/DriverSpacePage';
 import AdminDashboardPage from './pages/AdminDashboardNewPage';
 import AdminLoginPage from './pages/AdminLoginPage';
+import DashboardLayout from './components/user/DashboardLayout';
+import UserDashboardPage from './pages/UserDashboardPage';
 import { useApp } from './context/AppContext';
 
 function ProtectedAdminRoute({ children }) {
   const { user } = useApp();
   return user?.role === 'ADMIN' ? children : <Navigate to="/admin-login" replace />;
+}
+
+function ApprovedDriverRoute({ children }) {
+  const { user } = useApp();
+  return user?.driverStatus === 'APPROVED'
+    ? children
+    : <Navigate to="/dashboard/devenir-conducteur" replace />;
+}
+
+function LegacyDashboardRedirect({ driver = false }) {
+  const { user } = useApp();
+  if (!user) return <Navigate to="/auth?mode=login" replace />;
+  if (driver) {
+    return <Navigate to={user.driverStatus === 'APPROVED' ? '/dashboard/conducteur/publier' : '/dashboard/devenir-conducteur'} replace />;
+  }
+  return <Navigate to="/dashboard/trajets" replace />;
 }
 
 export default function App() {
@@ -30,18 +47,30 @@ function AppShell() {
   const location = useLocation();
   const isAdminArea = location.pathname === '/admin' || location.pathname === '/admin-login';
   const isHomePage = location.pathname === '/';
+  const isUserDashboard = location.pathname.startsWith('/dashboard');
 
   return (
     <div className="min-h-screen flex flex-col bg-surface dark:bg-slate-950 text-on-surface dark:text-slate-100 transition-colors duration-300">
-      {!isAdminArea && <Navbar />}
+      {!isAdminArea && !isUserDashboard && <Navbar />}
       <a href="#main-content" className="sr-only fixed left-3 top-3 z-[100] rounded-lg bg-slate-950 px-4 py-3 text-sm font-bold text-white focus:not-sr-only">Aller au contenu</a>
-      <main id="main-content" className={`flex-1 w-full ${isAdminArea ? '' : 'pt-16 pb-[72px] lg:pt-20 lg:pb-0'}`}>
+      <main id="main-content" className={`flex-1 w-full ${isAdminArea || isUserDashboard ? '' : 'pt-16 pb-[72px] lg:pt-20 lg:pb-0'}`}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/trajets/:id" element={<TripDetailsPage />} />
           <Route path="/auth" element={<AuthPage />} />
-          <Route path="/reservations" element={<BookingsPage />} />
-          <Route path="/conducteur" element={<DriverSpacePage />} />
+          <Route path="/reservations" element={<LegacyDashboardRedirect />} />
+          <Route path="/conducteur" element={<LegacyDashboardRedirect driver />} />
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<UserDashboardPage />} />
+            <Route path="trajets" element={<UserDashboardPage />} />
+            <Route path="messagerie" element={<UserDashboardPage />} />
+            <Route path="portefeuille" element={<UserDashboardPage />} />
+            <Route path="billet/:bookingId" element={<UserDashboardPage />} />
+            <Route path="devenir-conducteur" element={<UserDashboardPage />} />
+            <Route path="parametres" element={<UserDashboardPage />} />
+            <Route path="conducteur/publier" element={<ApprovedDriverRoute><DriverSpacePage /></ApprovedDriverRoute>} />
+            <Route path="conducteur/*" element={<UserDashboardPage />} />
+          </Route>
           <Route path="/admin-login" element={<AdminLoginPage />} />
           <Route
             path="/admin"

@@ -108,7 +108,7 @@ export default function AuthPage() {
       const { data } = await api.post(endpoint, payload);
       loginUser(data.user, data.token);
       const role = data.user.role;
-      navigate(role === 'ADMIN' ? '/admin' : role === 'DRIVER' ? '/conducteur' : '/');
+      navigate(role === 'ADMIN' ? '/admin' : '/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Impossible de contacter le serveur.');
     } finally {
