@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { useApp } from '../context/AppContext';
 import api from '../services/api';
-import googleLogo from '../assets/images.png';
 import profileOne from '../assets/Gemini_Generated_Image_9xffsf9xffsf9xff.jpeg';
 import profileTwo from '../assets/Gemini_Generated_Image_i7woq6i7woq6i7wo.jpeg';
 import profileThree from '../assets/Gemini_Generated_Image_y7tu6ky7tu6ky7tu.jpeg';
@@ -109,9 +108,10 @@ export default function AuthPage() {
       const { data } = await api.post(endpoint, payload);
       loginUser(data.user, data.token);
       const role = data.user.role;
-      navigate(role === 'ADMIN' ? '/admin' : '/dashboard');
+      navigate(role === 'ADMIN' ? '/admin' : '/dashboard/trajets');
     } catch (err) {
-      setError(err.response?.data?.message || 'Impossible de contacter le serveur.');
+      const response = err.response?.data;
+      setError(response?.message || 'Impossible de contacter le serveur.');
     } finally {
       setIsSubmitting(false);
     }
@@ -175,10 +175,11 @@ export default function AuthPage() {
 
               <div className="relative h-[96px] w-full bg-gradient-to-b from-sky-400/20 to-transparent" role="img" aria-label="Voyage animé sur l’axe Douala–Yaoundé">
                 <DotLottieReact
-                  src="https://lottie.host/58960fa5-c674-4745-9d73-84a606d76856/KB11YCRYdi.lottie"
+                  src="/animations/douala-yaounde.lottie"
                   loop
                   autoplay
-                  className="w-full h-full"
+                  key="route-lottie-desktop"
+                  className="object-contain w-full h-full"
                 />
               </div>
 
@@ -193,7 +194,7 @@ export default function AuthPage() {
             </div>
 
             <div className="flex items-center gap-3 mt-6">
-              <div className="flex -space-x-2">{[profileOne, profileTwo, profileThree].map((photo, index) => <img key={photo} src={photo} alt={`Membre vérifié ${index + 1}`} className="h-9 w-9 rounded-full border-2 border-[#044A2D] object-cover" />)}</div>
+              <div className="flex -space-x-2">{[profileOne, profileTwo, profileThree, profileFour].map((photo, index) => <img key={photo} src={photo} alt={`Membre vérifié ${index + 1}`} className="h-9 w-9 rounded-full border-2 border-[#044A2D] object-cover" />)}</div>
               <div><div className="flex items-center gap-1 text-[#FACC15]">{[1,2,3,4,5].map((star) => <span key={star} className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>)}<span className="ml-1 text-sm font-bold text-white">4.9/5</span></div><p className="mt-0.5 text-xs text-white/65">+12 400 trajets réalisés</p></div>
             </div>
           </div>
@@ -213,7 +214,7 @@ export default function AuthPage() {
               <p className="mt-1 font-label-lg">Douala → Yaoundé</p>
             </div>
             <div className="flex-1 h-full min-w-0" role="img" aria-label="Animation de voyage Douala–Yaoundé">
-              <DotLottieReact src="https://lottie.host/58960fa5-c674-4745-9d73-84a606d76856/KB11YCRYdi.lottie" loop autoplay className="w-full h-full" />
+              <DotLottieReact key="route-lottie-mobile" src="/animations/douala-yaounde.lottie" loop autoplay className="object-contain w-full h-full" />
             </div>
           </div>
 
@@ -221,8 +222,6 @@ export default function AuthPage() {
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#044A2D] text-white"><span className="material-symbols-outlined text-[16px]">verified_user</span></span>
             <p className="text-xs leading-4 text-slate-600 dark:text-slate-300"><strong className="text-slate-900 dark:text-white">Bienvenue sur Babana Go !</strong> Compte Passager par défaut.</p>
           </div>}
-
-          {mode === 'register' && <><button type="button" className="flex items-center justify-center w-full gap-2 px-4 py-3 mb-3 text-sm font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"><img src={googleLogo} alt="Google" className="object-contain w-5 h-5" />Continuer avec Google</button><div className="mb-2 flex items-center gap-3 text-[10px] font-semibold tracking-wider text-slate-400"><span className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />OU PAR TÉLÉPHONE<span className="flex-1 h-px bg-slate-200 dark:bg-slate-700" /></div></>}
 
           <form onSubmit={handleSubmit} noValidate className="space-y-3">
             {error && <div className="p-3 text-xs rounded-lg bg-red-50 text-alert-red" role="alert">{error}</div>}

@@ -5,6 +5,7 @@ import Footer from './components/layout/Footer';
 import HomePage from './pages/HomePage';
 import TripDetailsPage from './pages/TripDetailsPage';
 import AuthPage from './pages/AuthPage';
+import VerifyEmailPage from './pages/VerifyEmailPage';
 import DriverSpacePage from './pages/DriverSpacePage';
 import AdminDashboardPage from './pages/AdminDashboardNewPage';
 import AdminLoginPage from './pages/AdminLoginPage';
@@ -58,6 +59,7 @@ function AppShell() {
           <Route path="/" element={<HomePage />} />
           <Route path="/trajets/:id" element={<TripDetailsPage />} />
           <Route path="/auth" element={<AuthPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/reservations" element={<LegacyDashboardRedirect />} />
           <Route path="/conducteur" element={<LegacyDashboardRedirect driver />} />
           <Route path="/dashboard" element={<DashboardLayout />}>

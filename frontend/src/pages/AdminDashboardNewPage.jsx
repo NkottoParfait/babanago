@@ -6,6 +6,18 @@ import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminHeader from '../components/admin/AdminHeader';
 import AdminOverview from '../components/admin/AdminOverview';
 
+const getInitials = (name) => String(name || 'Candidat').trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+
+const resolveUploadUrl = (url) => {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  const apiBase = api.defaults.baseURL || '';
+  const backendBase = apiBase.replace(/\/api\/?$/, '');
+  return `${backendBase}${url}`;
+};
+
+const formatDate = (value) => value ? new Date(value).toLocaleDateString('fr-FR') : 'Non renseignée';
+
 const TITLES = {
   overview: 'Vue d’ensemble', users: 'Utilisateurs', drivers: 'Dossiers conducteurs', trips: 'Trajets & Réservations', subscriptions: 'Abonnements VIP & Premium', reports: 'Signalements & Litiges', settings: 'Paramètres',
 };
@@ -23,7 +35,7 @@ export default function AdminDashboardPage() {
   const [toast, setToast] = useState('');
   const [auditEntries, setAuditEntries] = useState([]);
 
-  const pendingDrivers = usersAdmin.filter((item) => item.driverStatus === 'PENDING');
+  const pendingDrivers = usersAdmin.filter((item) => ['PENDING', 'COMPLEMENT_REQUESTED'].includes(item.driverStatus));
   const openReports = reports.filter((item) => item.status === 'OPEN' || item.status === 'IN_REVIEW');
 
   const showToast = (message) => {
@@ -74,8 +86,8 @@ export default function AdminDashboardPage() {
         const target = usersAdmin.find((item) => item.id === confirmation.id);
         const { data } = await api.patch(`/admin/drivers/${confirmation.id}/validate`, { decision: confirmation.value });
         setUsersAdmin((current) => current.map((item) => item.id === confirmation.id ? { ...item, ...data.user } : item));
-        addAudit(confirmation.value === 'APPROVED' ? 'Conducteur habilité' : 'Dossier conducteur rejeté', target?.fullName || confirmation.id, actionReason.trim());
-        showToast(confirmation.value === 'APPROVED' ? 'Conducteur habilité avec succès.' : 'Dossier conducteur rejeté.');
+        addAudit(confirmation.value === 'APPROVED' ? 'Conducteur habilité' : confirmation.value === 'COMPLEMENT_REQUESTED' ? 'Complément demandé' : 'Dossier conducteur rejeté', target?.fullName || confirmation.id, actionReason.trim());
+        showToast(confirmation.value === 'APPROVED' ? 'Conducteur habilité avec succès.' : confirmation.value === 'COMPLEMENT_REQUESTED' ? 'Complément demandé au candidat.' : 'Dossier conducteur rejeté.');
       }
       if (confirmation.type === 'account') {
         const target = usersAdmin.find((item) => item.id === confirmation.id);
@@ -144,7 +156,7 @@ export default function AdminDashboardPage() {
           )}
 
           {tab === 'drivers' && (
-            <section className="space-y-5 animate-fade-in"><div><p className="eyebrow">Modération</p><h1 className="mt-2 font-headline-lg text-slate-dark dark:text-white">Dossiers conducteurs</h1><p className="mt-1 font-body-md text-on-surface-variant dark:text-slate-400">Triés du plus ancien au plus récent.</p></div>{pendingDrivers.length === 0 ? <div className="card py-14 text-center"><span className="material-symbols-outlined text-5xl text-primary dark:text-primary-fixed">task_alt</span><h2 className="mt-3 font-headline-sm">Aucun dossier en attente</h2></div> : pendingDrivers.map((item) => <article key={item.id} className="card card-lift p-5"><div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div className="flex min-w-0 gap-4"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-gradient font-title-md text-on-primary">{item.fullName?.[0] || 'C'}</span><div><div class="flex flex-wrap items-center gap-2"><h2 className="font-headline-sm text-slate-dark dark:text-white">{item.fullName}</h2><span className="badge badge-yellow">En attente</span></div><p className="mt-1 font-body-md text-on-surface-variant dark:text-slate-400">{item.email} • {item.phone}</p></div></div><button type="button" onClick={() => setDetailDriver(item)} className="btn btn-primary btn-sm"><span class="material-symbols-outlined text-[18px]">description</span>Examiner</button></div><div className="mt-5 grid gap-3 sm:grid-cols-3"><div className="panel-soft p-3"><p className="font-label-sm text-on-surface-variant dark:text-slate-400">CNI</p><p className="mt-1 font-label-lg">{item.cniNumber || 'Non renseigné'}</p></div><div className="panel-soft p-3"><p className="font-label-sm text-on-surface-variant dark:text-slate-400">Permis</p><p className="mt-1 font-label-lg">{item.licenseNumber || 'Non renseigné'}</p></div><div className="panel-soft p-3"><p className="font-label-sm text-on-surface-variant dark:text-slate-400">Véhicule & carte grise</p><p className="mt-1 font-label-lg">{item.vehicles?.[0]?.brandModel || item.vehicle || 'Non renseigné'}</p></div></div></article>)}</section>
+            <section className="space-y-5 animate-fade-in"><div><p className="eyebrow">Modération</p><h1 className="mt-2 font-headline-lg text-slate-dark dark:text-white">Dossiers conducteurs</h1><p className="mt-1 font-body-md text-on-surface-variant dark:text-slate-400">Triés du plus ancien au plus récent.</p></div>{pendingDrivers.length === 0 ? <div className="card py-14 text-center"><span className="material-symbols-outlined text-5xl text-primary dark:text-primary-fixed">task_alt</span><h2 className="mt-3 font-headline-sm">Aucun dossier en attente</h2></div> : pendingDrivers.map((item) => <article key={item.id} className="card card-lift p-5"><div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div className="flex min-w-0 gap-4"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-gradient font-title-md text-on-primary">{getInitials(item.fullName)}</span><div><div class="flex flex-wrap items-center gap-2"><h2 className="font-headline-sm text-slate-dark dark:text-white">{item.fullName}</h2><span className="badge badge-yellow">{item.driverStatus === 'COMPLEMENT_REQUESTED' ? 'Complément demandé' : 'En attente'}</span></div><p className="mt-1 font-body-md text-on-surface-variant dark:text-slate-400">{item.email} • {item.phone}</p></div></div><button type="button" onClick={() => setDetailDriver(item)} className="btn btn-primary btn-sm"><span class="material-symbols-outlined text-[18px]">description</span>Examiner</button></div><div className="mt-5 grid gap-3 sm:grid-cols-3"><div className="panel-soft p-3"><p className="font-label-sm text-on-surface-variant dark:text-slate-400">CNI</p><p className="mt-1 font-label-lg">{item.cniNumber || 'Non renseigné'}</p></div><div className="panel-soft p-3"><p className="font-label-sm text-on-surface-variant dark:text-slate-400">Permis</p><p className="mt-1 font-label-lg">{item.licenseNumber || 'Non renseigné'}</p></div><div className="panel-soft p-3"><p className="font-label-sm text-on-surface-variant dark:text-slate-400">Véhicule & carte grise</p><p className="mt-1 font-label-lg">{item.vehicles?.[0]?.brandModel || item.vehicle || 'Non renseigné'}</p></div></div></article>)}</section>
           )}
 
           {tab === 'trips' && (
@@ -156,7 +168,7 @@ export default function AdminDashboardPage() {
           )}
 
           {tab === 'reports' && (
-            <section className="space-y-5 animate-fade-in"><div><p className="eyebrow">Médiation</p><h1 class="mt-2 font-headline-lg text-slate-dark dark:text-white">Signalements & Litiges</h1></div>{reports.length === 0 ? <div className="card py-14 text-center"><span className="material-symbols-outlined text-5xl text-primary">verified</span><h2 className="mt-3 font-headline-sm">Aucun signalement</h2></div> : reports.map((report) => <article key={report.id} className="card card-lift p-5"><div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div className="flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="font-headline-sm text-slate-dark dark:text-white">#{String(report.id).slice(-6)} • {report.reason}</h2><span className={`badge ${report.status === 'OPEN' || report.status === 'IN_REVIEW' ? 'badge-red' : 'badge-green'}`}>{report.status === 'OPEN' ? 'Ouvert' : report.status === 'IN_REVIEW' ? 'Médiation' : 'Clôturé'}</span></div><p className="mt-2 font-body-md text-on-surface-variant dark:text-slate-400">{report.reporterName} contre {report.reportedName} • {report.tripRoute}</p><p className="mt-3 rounded-xl bg-surface-container-low p-3 font-body-md dark:bg-slate-800">{report.description}</p></div>{report.status !== 'RESOLVED' && <button type="button" onClick={() => setConfirmation({ type: 'report', id: report.id, title: 'Arbitrer ce litige ?', description: 'Ajoutez le motif de médiation avant clôture.', confirmLabel: 'Clôturer', tone: 'success' })} className="btn btn-primary btn-sm"><span class="material-symbols-outlined text-[18px]">gavel</span>Arbitrer</button>}</div></article>)}</section>
+            <section className="space-y-5 animate-fade-in"><div><p className="eyebrow">Médiation</p><h1 className="mt-2 font-headline-lg text-slate-dark dark:text-white">Signalements & Litiges</h1></div>{reports.length === 0 ? <div className="card py-14 text-center"><span className="material-symbols-outlined text-5xl text-primary">verified</span><h2 className="mt-3 font-headline-sm">Aucun signalement</h2></div> : reports.map((report) => <article key={report.id} className="card card-lift p-5"><div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div className="flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="font-headline-sm text-slate-dark dark:text-white">#{String(report.id).slice(-6)} • {report.reason}</h2><span className={`badge ${report.status === 'OPEN' || report.status === 'IN_REVIEW' ? 'badge-red' : 'badge-green'}`}>{report.status === 'OPEN' ? 'Ouvert' : report.status === 'IN_REVIEW' ? 'Médiation' : 'Clôturé'}</span></div><p className="mt-2 font-body-md text-on-surface-variant dark:text-slate-400">{report.reporterName} contre {report.reportedName} • {report.tripRoute}</p><p className="mt-3 rounded-xl bg-surface-container-low p-3 font-body-md dark:bg-slate-800">{report.description}</p></div>{report.status !== 'RESOLVED' && <button type="button" onClick={() => setConfirmation({ type: 'report', id: report.id, title: 'Arbitrer ce litige ?', description: 'Ajoutez le motif de médiation avant clôture.', confirmLabel: 'Clôturer', tone: 'success' })} className="btn btn-primary btn-sm"><span class="material-symbols-outlined text-[18px]">gavel</span>Arbitrer</button>}</div></article>)}</section>
           )}
 
           {tab === 'settings' && (
@@ -166,7 +178,38 @@ export default function AdminDashboardPage() {
       </main>
 
       {detailDriver && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true"><div className="modal-panel max-h-[90vh] overflow-y-auto"><div className="flex items-start justify-between"><div><p className="eyebrow">Examen du dossier</p><h2 className="mt-2 font-headline-sm text-slate-dark dark:text-white">{detailDriver.fullName}</h2></div><button type="button" onClick={() => setDetailDriver(null)} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-surface-container dark:hover:bg-slate-800"><span class="material-symbols-outlined">close</span></button></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="panel-soft p-4"><p className="font-label-sm text-on-surface-variant dark:text-slate-400">CNI</p><p className="mt-1 font-label-lg">{detailDriver.cniNumber || 'Non renseigné'}</p></div><div className="panel-soft p-4"><p className="font-label-sm text-on-surface-variant dark:text-slate-400">Permis</p><p className="mt-1 font-label-lg">{detailDriver.licenseNumber || 'Non renseigné'}</p></div><div className="panel-soft p-4 sm:col-span-2"><p className="font-label-sm text-on-surface-variant dark:text-slate-400">Véhicule</p><p className="mt-1 font-label-lg">{detailDriver.vehicles?.[0]?.brandModel || detailDriver.vehicle || 'Non renseigné'}</p></div></div><div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" onClick={() => setConfirmation({ type:'driver', id:detailDriver.id, value:'REJECTED', title:'Rejeter ce dossier ?', description:'Le compte restera passager et la demande sera refusée.', confirmLabel:'Rejeter', tone:'danger' })} className="btn btn-danger"><span class="material-symbols-outlined">close</span>Rejeter</button><button type="button" onClick={() => setConfirmation({ type:'driver', id:detailDriver.id, value:'APPROVED', title:'Valider ce conducteur ?', description:'L’administrateur vérifie les pièces, le permis, la carte grise et le véhicule.', confirmLabel:'Valider', tone:'success' })} className="btn btn-primary"><span class="material-symbols-outlined">task_alt</span>Valider</button></div></div></div>
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true">
+          <div className="modal-panel max-h-[90vh] w-full max-w-4xl overflow-y-auto">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                {detailDriver.avatarUrl ? <img src={detailDriver.avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-gradient font-title-md text-on-primary">{getInitials(detailDriver.fullName)}</span>}
+                <div><p className="eyebrow">Examen du dossier</p><h2 className="mt-2 font-headline-sm text-slate-dark dark:text-white">{detailDriver.fullName}</h2><p className="mt-1 text-sm text-slate-500">{detailDriver.email} • {detailDriver.phone}</p></div>
+              </div>
+              <button type="button" onClick={() => setDetailDriver(null)} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-surface-container dark:hover:bg-slate-800" aria-label="Fermer"><span className="material-symbols-outlined">close</span></button>
+            </div>
+
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="panel-soft p-4"><p className="font-label-sm text-on-surface-variant">CNI</p><p className="mt-1 font-label-lg">{detailDriver.cniNumber || 'Non renseignée'}</p><p className="mt-1 text-xs text-slate-500">Emission : {formatDate(detailDriver.cniIssueDate)}<br />Validité : {formatDate(detailDriver.cniExpiryDate)}</p></div>
+              <div className="panel-soft p-4"><p className="font-label-sm text-on-surface-variant">Permis</p><p className="mt-1 font-label-lg">{detailDriver.licenseNumber || 'Non renseigné'}</p><p className="mt-1 text-xs text-slate-500">Emission : {formatDate(detailDriver.licenseIssueDate)}<br />Validité : {formatDate(detailDriver.licenseExpiryDate)}</p></div>
+              <div className="panel-soft p-4"><p className="font-label-sm text-on-surface-variant">Statut</p><p className="mt-1 font-label-lg">{detailDriver.driverStatus === 'PENDING' ? 'En attente' : detailDriver.driverStatus}</p><p className="mt-1 text-xs text-slate-500">Mis à jour : {formatDate(detailDriver.driverApplicationUpdatedAt || detailDriver.updatedAt)}</p></div>
+              <div className="panel-soft p-4 sm:col-span-2 lg:col-span-3"><p className="font-label-sm text-on-surface-variant">Présentation</p><p className="mt-1 font-body-md">{detailDriver.driverBio || 'Aucune présentation fournie.'}</p></div>
+              <div className="panel-soft p-4 sm:col-span-2 lg:col-span-3"><p className="font-label-sm text-on-surface-variant">Véhicule</p><p className="mt-1 font-label-lg">{detailDriver.vehicles?.[0]?.brandModel || detailDriver.vehicle || 'Non renseigné'} • {detailDriver.vehicles?.[0]?.plateNumber || 'Plaque non renseignée'}</p><p className="mt-1 text-sm text-slate-500">{detailDriver.vehicles?.[0]?.color || 'Couleur non renseignée'} • {detailDriver.vehicles?.[0]?.seats || 4} places • {detailDriver.vehicles?.[0]?.hasAC ? 'Climatisation' : 'Sans climatisation'} • {detailDriver.vehicles?.[0]?.hasTrunk ? 'Coffre disponible' : 'Coffre non renseigné'}</p></div>
+            </div>
+
+            <section className="mt-5"><h3 className="font-headline-sm text-slate-dark dark:text-white">Pièces justificatives</h3><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {[['CNI', detailDriver.cniDocumentUrl], ['Permis', detailDriver.licenseDocumentUrl], ['Carte grise', detailDriver.vehicles?.[0]?.registrationDocumentUrl], ['Assurance', detailDriver.vehicles?.[0]?.insuranceDocumentUrl], ['Contrôle technique', detailDriver.vehicles?.[0]?.technicalInspectionUrl]].map(([label, url]) => {
+                const resolvedUrl = resolveUploadUrl(url);
+                return <div key={label} className="rounded-xl border border-slate-border p-4 dark:border-slate-700"><p className="font-label-lg">{label}</p>{resolvedUrl ? <a href={resolvedUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary dark:text-primary-fixed"><span className="material-symbols-outlined text-[18px]">open_in_new</span>Consulter / agrandir</a> : <p className="mt-2 text-xs text-slate-500">Document non fourni</p>}</div>;
+              })}
+            </div></section>
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setConfirmation({ type:'driver', id:detailDriver.id, value:'REJECTED', title:'Rejeter ce dossier ?', description:'Le compte restera passager et la demande sera refusée.', confirmLabel:'Rejeter', tone:'danger' })} className="btn btn-danger"><span className="material-symbols-outlined">close</span>Rejeter</button>
+              <button type="button" onClick={() => setConfirmation({ type:'driver', id:detailDriver.id, value:'APPROVED', title:'Valider ce conducteur ?', description:'L’administrateur vérifie les pièces, le permis, la carte grise et le véhicule.', confirmLabel:'Valider', tone:'success' })} className="btn btn-primary"><span className="material-symbols-outlined">task_alt</span>Valider</button>
+              <button type="button" onClick={() => setConfirmation({ type:'driver', id:detailDriver.id, value:'COMPLEMENT_REQUESTED', title:'Demander un complément ?', description:'Précisez les pièces ou informations encore nécessaires.', confirmLabel:'Demander', tone:'warning' })} className="btn btn-yellow"><span className="material-symbols-outlined">add_circle</span>Demander un complément</button>
+            </div>
+          </div>
+        </div>
       )}
 
       {confirmation && (
