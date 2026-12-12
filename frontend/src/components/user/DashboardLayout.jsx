@@ -7,13 +7,11 @@ const passengerLinks = [
   { to: '/dashboard', label: 'Tableau de bord', icon: 'dashboard', end: true },
   { to: '/dashboard/trajets', label: 'Mes trajets & réservations', icon: 'confirmation_number' },
   { to: '/dashboard/messagerie', label: 'Messagerie & négociations', icon: 'forum' },
-  { to: '/dashboard/portefeuille', label: 'Portefeuille & acomptes', icon: 'account_balance_wallet' },
 ];
 
 const driverLinks = [
   { to: '/dashboard/conducteur/trajets', label: 'Mes trajets publiés', icon: 'route' },
   { to: '/dashboard/conducteur/vehicule', label: 'Mon véhicule', icon: 'directions_car' },
-  { to: '/dashboard/conducteur/paiements', label: 'Acomptes & paiements', icon: 'payments' },
   { to: '/dashboard/conducteur/habilitation', label: 'Habilitation validée', icon: 'verified_user' },
 ];
 
@@ -219,11 +217,11 @@ export default function DashboardLayout() {
         </main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid border-t border-slate-border bg-surface-container-lowest/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_rgba(7,22,15,0.12)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/95 lg:hidden" style={{ gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' }} aria-label="Navigation rapide">
-        {[...passengerLinks.slice(0, 4), isApprovedDriver ? { to: '/dashboard/conducteur/trajets', label: 'Espace conducteur', icon: 'directions_car' } : { to: '/dashboard/devenir-conducteur', label: 'Devenir conducteur', icon: 'person_add' }].map((item) => (
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid border-t border-slate-border bg-surface-container-lowest/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_rgba(7,22,15,0.12)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/95 lg:hidden" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} aria-label="Navigation rapide">
+        {[...passengerLinks, isApprovedDriver ? { to: '/dashboard/conducteur/trajets', label: 'Espace conducteur', icon: 'directions_car' } : { to: '/dashboard/devenir-conducteur', label: 'Devenir conducteur', icon: 'person_add' }].map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-center font-label-sm transition-colors ${isActive ? 'text-primary dark:text-primary-fixed' : 'text-slate-500 dark:text-slate-400'}`}>
             <span className="material-symbols-outlined text-[21px]">{item.icon}</span>
-            <span className="max-w-full truncate text-[9px]">{item.label === 'Tableau de bord' ? 'Accueil' : item.label === 'Mes trajets & réservations' ? 'Trajets' : item.label === 'Messagerie & négociations' ? 'Messages' : item.label === 'Portefeuille & acomptes' ? 'Portefeuille' : isApprovedDriver ? 'Conducteur' : 'Conducteur +'}</span>
+            <span className="max-w-full truncate text-[9px]">{item.label === 'Tableau de bord' ? 'Accueil' : item.label === 'Mes trajets & réservations' ? 'Trajets' : item.label === 'Messagerie & négociations' ? 'Messages' : isApprovedDriver ? 'Conducteur' : 'Conducteur +'}</span>
           </NavLink>
         ))}
       </nav>
