@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { PROFILE_IMAGES, useApp } from '../../context/AppContext';
+import { useApp } from '../../context/AppContext';
 import logoSvg from '../../assets/logo.svg';
+import ProfileAvatar from '../user/ProfileAvatar';
 
 export default function Navbar() {
   const { darkMode, setDarkMode, user, logoutUser, bookings = [] } = useApp();
@@ -167,8 +168,8 @@ export default function Navbar() {
                   aria-expanded={profileOpen}
                   aria-haspopup="menu"
                 >
-                  <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-primary ring-2 ring-primary/30 transition group-hover:ring-primary/60">
-                    <img src={user.avatarUrl || PROFILE_IMAGES[0]} alt={user.fullName || 'Utilisateur Babana Go'} className="h-full w-full object-cover" />
+                  <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full ring-2 ring-primary/30 transition group-hover:ring-primary/60">
+                    <ProfileAvatar name={user.fullName} avatarUrl={user.avatarUrl} className="h-full w-full rounded-full" />
                   </span>
                   {bookingCount > 0 && <span className="absolute left-7 top-0 h-3 w-3 rounded-full border-2 border-white bg-alert-red dark:border-slate-900" />}
                   <span className="hidden flex-col items-start leading-tight xl:flex">
@@ -182,7 +183,7 @@ export default function Navbar() {
                   <div className="absolute right-0 mt-3 w-72 origin-top-right animate-scale-in rounded-2xl border border-slate-border bg-surface-container-lowest p-2 shadow-2xl dark:border-slate-700 dark:bg-slate-900" role="menu">
                     <div className="mb-1 flex items-center gap-3 rounded-xl bg-brand-gradient px-3 py-3 text-white">
                       <span className="h-10 w-10 overflow-hidden rounded-full ring-2 ring-white/40">
-                        <img src={user.avatarUrl || PROFILE_IMAGES[0]} alt="" className="h-full w-full object-cover" />
+                        <ProfileAvatar name={user.fullName} avatarUrl={user.avatarUrl} className="h-full w-full rounded-full" />
                       </span>
                       <div className="min-w-0">
                         <p className="truncate font-title-md">{user.fullName}</p>

@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import dotenv from 'dotenv';
+import path from 'node:path';
 import apiRoutes from './routes/api.routes.js';
 import prisma from './config/db.js';
 
@@ -11,9 +12,14 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const avatarDirectory = path.resolve(
+  process.env.AVATAR_UPLOAD_DIR || path.join(process.cwd(), 'uploads', 'avatars')
+);
 
+app.set('trust proxy', 1);
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(compression());
+app.use('/uploads/avatars', express.static(avatarDirectory, { maxAge: '1y', immutable: true }));
 app.use(
   cors({
     origin(origin, callback) {

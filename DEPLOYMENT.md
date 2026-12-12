@@ -30,6 +30,10 @@ Variables nécessaires:
 - `JWT_SECRET`
 - `JWT_EXPIRES_IN=7d`
 - `NODE_ENV=production`
+- `AVATAR_UPLOAD_DIR=/var/data/avatars`
+- `PUBLIC_API_URL=https://votre-api.onrender.com` (facultatif; Render fournit aussi `RENDER_EXTERNAL_URL`)
+
+Le Blueprint configure un disque persistant Render de 1 Go monté sous `/var/data`, pour conserver les photos de profil lors des redémarrages et déploiements. Les disques Render nécessitent une offre payante (`starter` dans `render.yaml`). Le dossier local par défaut est `backend/uploads/avatars`; définissez `AVATAR_UPLOAD_DIR` sur le chemin du volume persistant dans les autres environnements.
 
 URL de vérification:
 

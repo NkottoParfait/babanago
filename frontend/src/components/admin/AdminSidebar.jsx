@@ -1,4 +1,5 @@
 import logoSvg from '../../assets/logo.svg';
+import ProfileAvatar from '../user/ProfileAvatar';
 
 const NAVIGATION = [
   { id: 'overview', label: 'Vue d’ensemble', icon: 'dashboard' },
@@ -50,7 +51,7 @@ export default function AdminSidebar({ tab, onSelect, open, onClose, user, pendi
             <span className="material-symbols-outlined text-[21px]">logout</span><span>Déconnexion</span>
           </button>
           <div className="mt-3 flex items-center gap-3 rounded-xl bg-surface-container-low p-3 dark:bg-slate-900">
-            {user?.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary font-title-md text-on-primary">{user?.fullName?.[0] || 'A'}</span>}
+            <ProfileAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} className="h-10 w-10 rounded-full" />
             <div className="min-w-0">
               <p className="truncate font-label-lg text-slate-dark dark:text-white">{user?.fullName || 'Administrateur'}</p>
               <p className="font-body-sm text-on-surface-variant dark:text-slate-400">Administrateur</p>

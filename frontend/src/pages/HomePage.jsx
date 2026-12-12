@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import ProfileAvatar from '../components/user/ProfileAvatar';
 import useReveal from '../hooks/useReveal';
 import backImage from '../assets/back.png';
 import screenImage from '../assets/screen.png';
@@ -452,9 +453,7 @@ export default function HomePage() {
                     <div className="mt-space-md flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-space-sm">
                         <div className="relative">
-                          <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-secondary-container font-headline-sm text-on-secondary-container shadow-md ring-2 ring-white dark:ring-slate-800">
-                            {trip.driver.avatarUrl ? <img src={trip.driver.avatarUrl} alt={trip.driver.fullName} className="h-full w-full object-cover" /> : trip.driver.initials}
-                          </div>
+                          <ProfileAvatar name={trip.driver.fullName} avatarUrl={trip.driver.avatarUrl} className="h-12 w-12 rounded-full font-headline-sm ring-2 ring-white dark:ring-slate-800" />
                           <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-white bg-primary dark:border-slate-900" title="Profil vérifié" />
                         </div>
                         <div>

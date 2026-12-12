@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import api from '../services/api';
+import ProfileSettings from '../components/user/ProfileSettings';
 
 const formatMoney = (value) => `${Number(value || 0).toLocaleString('fr-FR')} FCFA`;
 
@@ -522,42 +523,29 @@ function DriverApplicationPage({ user, loginUser }) {
   );
 }
 
-function SettingsPage({ user, loginUser, darkMode, setDarkMode }) {
-  const [name, setName] = useState(user.fullName || '');
-  const [phone, setPhone] = useState(user.phone || '');
+function SettingsPage({ darkMode, setDarkMode }) {
   const [feedback, setFeedback] = useState('');
   const [notifications, setNotifications] = useState(() => localStorage.getItem('babana_notifications') !== 'off');
-  const save = (event) => {
+  const savePreferences = (event) => {
     event.preventDefault();
-    loginUser({ ...user, fullName: name.trim(), phone: phone.trim() }, localStorage.getItem('token') || 'demo-jwt-token');
     localStorage.setItem('babana_notifications', notifications ? 'on' : 'off');
-    setFeedback('Préférences enregistrées localement sur cet appareil.');
+    setFeedback('Préférences enregistrées sur cet appareil.');
   };
   return (
     <>
       <PageHeading eyebrow="Compte" title="Paramètres" description="Gérez vos informations, vos préférences d’affichage et la sécurité de votre compte." />
-      {feedback && <div role="status" className="mb-4 rounded-xl bg-primary/5 p-3 font-body-sm text-slate-700 dark:text-slate-200">{feedback}</div>}
-      <form onSubmit={save} className="max-w-3xl space-y-5">
-        <section className="card p-5">
-          <h2 className="font-headline-sm text-slate-dark dark:text-white">Informations personnelles</h2>
-          <p className="mt-2 font-body-sm text-slate-500 dark:text-slate-400">L’API actuelle ne permet pas encore de synchroniser les modifications de profil avec le serveur.</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label><span className="label">Nom complet</span><input required value={name} onChange={(event) => setName(event.target.value)} className="field" /></label>
-            <label><span className="label">Téléphone</span><input value={phone} onChange={(event) => setPhone(event.target.value)} className="field" /></label>
-            <label className="sm:col-span-2"><span className="label">Adresse e-mail</span><input disabled value={user.email || ''} className="field opacity-70" /><span className="mt-1 block font-body-sm text-slate-500">La modification de l’adresse e-mail n’est pas disponible.</span></label>
-          </div>
-        </section>
-        <section className="card p-5">
+      <div className="max-w-3xl space-y-5">
+        <ProfileSettings />
+        <form onSubmit={savePreferences} className="space-y-5">
+          {feedback && <div role="status" className="rounded-xl bg-primary/5 p-3 font-body-sm text-slate-700 dark:text-slate-200">{feedback}</div>}
+          <section className="card p-5">
           <h2 className="font-headline-sm text-slate-dark dark:text-white">Préférences</h2>
           <label className="mt-4 flex items-center justify-between gap-4"><span><strong className="block font-label-lg text-slate-dark dark:text-white">Mode sombre / nuit</strong><small className="font-body-sm text-slate-500 dark:text-slate-400">Enregistré automatiquement pour cet appareil</small></span><button type="button" role="switch" aria-checked={darkMode} onClick={() => setDarkMode(!darkMode)} className={`relative h-7 w-12 rounded-full transition-colors ${darkMode ? 'bg-primary' : 'bg-slate-300'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${darkMode ? 'translate-x-6' : 'translate-x-1'}`} /></button></label>
           <label className="mt-5 flex items-center gap-3"><input type="checkbox" checked={notifications} onChange={(event) => setNotifications(event.target.checked)} className="h-4 w-4 accent-primary" /><span className="font-label-md text-slate-700 dark:text-slate-200">Recevoir les notifications dans l’application</span></label>
-        </section>
-        <section className="card flex flex-wrap items-center justify-between gap-4 p-5">
-          <div><h2 className="font-headline-sm text-slate-dark dark:text-white">Sécurité du compte</h2><p className="mt-1 font-body-sm text-slate-500 dark:text-slate-400">Pour modifier votre mot de passe, déconnectez-vous puis utilisez le parcours de connexion.</p></div>
-          <Link to="/auth?mode=login" className="btn btn-ghost">Gérer mon accès</Link>
-        </section>
-        <button type="submit" className="btn btn-primary">Enregistrer les préférences</button>
-      </form>
+          </section>
+          <button type="submit" className="btn btn-primary">Enregistrer les préférences</button>
+        </form>
+      </div>
     </>
   );
 }
@@ -614,7 +602,7 @@ export default function UserDashboardPage() {
     return <DriverApplicationPage user={user} loginUser={loginUser} />;
   }
   if (path.endsWith('/parametres')) {
-    return <SettingsPage user={user} loginUser={loginUser} darkMode={darkMode} setDarkMode={setDarkMode} />;
+    return <SettingsPage darkMode={darkMode} setDarkMode={setDarkMode} />;
   }
   if (bookingId) {
     return <BookingTicket bookings={bookings} bookingId={bookingId} />;

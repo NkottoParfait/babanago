@@ -3,10 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import api from '../services/api';
 import googleLogo from '../assets/images.png';
-import profileOne from '../assets/Gemini_Generated_Image_9xffsf9xffsf9xff.jpeg';
-import profileTwo from '../assets/Gemini_Generated_Image_i7woq6i7woq6i7wo.jpeg';
-import profileThree from '../assets/Gemini_Generated_Image_y7tu6ky7tu6ky7tu.jpeg';
-import profileFour from '../assets/Gemini_Generated_Image_g7xucg7xucg7xucg.jpeg';
 
 export default function AuthPage() {
   const [searchParams] = useSearchParams();
@@ -179,7 +175,7 @@ export default function AuthPage() {
             </div>
 
             <div className="flex items-center gap-3 mt-6">
-              <div className="flex -space-x-2">{[profileOne, profileTwo, profileThree].map((photo, index) => <img key={photo} src={photo} alt={`Membre vérifié ${index + 1}`} className="h-9 w-9 rounded-full border-2 border-[#044A2D] object-cover" />)}</div>
+              <span className="material-symbols-outlined text-3xl text-[#9ff4cc]" aria-hidden="true">verified</span>
               <div><div className="flex items-center gap-1 text-[#FACC15]">{[1,2,3,4,5].map((star) => <span key={star} className="material-symbols-outlined text-[16px]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>)}<span className="ml-1 text-sm font-bold text-white">4.9/5</span></div><p className="mt-0.5 text-xs text-white/65">+12 400 trajets réalisés</p></div>
             </div>
           </div>

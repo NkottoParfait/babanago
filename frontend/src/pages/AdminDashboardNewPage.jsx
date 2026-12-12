@@ -5,6 +5,7 @@ import api from '../services/api';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminHeader from '../components/admin/AdminHeader';
 import AdminOverview from '../components/admin/AdminOverview';
+import ProfileSettings from '../components/user/ProfileSettings';
 
 const TITLES = {
   overview: 'Vue d’ensemble', users: 'Utilisateurs', drivers: 'Dossiers conducteurs', trips: 'Trajets & Réservations', subscriptions: 'Abonnements VIP & Premium', reports: 'Signalements & Litiges', settings: 'Paramètres',
@@ -160,7 +161,22 @@ export default function AdminDashboardPage() {
           )}
 
           {tab === 'settings' && (
-            <section className="space-y-5 animate-fade-in"><div><p className="eyebrow">Général</p><h1 className="mt-2 font-headline-lg text-slate-dark dark:text-white">Paramètres</h1></div><div className="grid gap-5 md:grid-cols-2"><article className="card p-5"><h2 className="font-headline-sm">Affichage</h2><p class="mt-1 font-body-md text-on-surface-variant dark:text-slate-400">Le thème est synchronisé avec toute l’application.</p><button type="button" onClick={() => setDarkMode(!darkMode)} className="btn btn-ghost mt-5"><span class="material-symbols-outlined">{darkMode ? 'light_mode' : 'dark_mode'}</span>{darkMode ? 'Activer le mode clair' : 'Activer le mode sombre'}</button></article><article className="card p-5"><h2 class="font-headline-sm">Sécurité</h2><p className="mt-1 font-body-md text-on-surface-variant dark:text-slate-400">Toutes les décisions sensibles peuvent être motivées et suivies dans l’activité récente.</p><div className="mt-5 space-y-2">{auditEntries.length ? auditEntries.slice(0, 4).map((item) => <div key={item.id} className="rounded-xl bg-surface-container-low p-3 dark:bg-slate-800"><p className="font-label-lg">{item.action}</p><p className="font-body-sm text-on-surface-variant dark:text-slate-400">{item.target} • {item.reason}</p></div>) : <p className="rounded-xl bg-surface-container-low p-4 font-body-md text-on-surface-variant dark:bg-slate-800 dark:text-slate-400">Aucune modification enregistrée.</p>}</div></article></div></section>
+            <section className="space-y-5 animate-fade-in">
+              <div><p className="eyebrow">Général</p><h1 className="mt-2 font-headline-lg text-slate-dark dark:text-white">Paramètres</h1></div>
+              <div className="max-w-4xl"><ProfileSettings /></div>
+              <div className="grid gap-5 md:grid-cols-2">
+                <article className="card p-5">
+                  <h2 className="font-headline-sm">Affichage</h2>
+                  <p className="mt-1 font-body-md text-on-surface-variant dark:text-slate-400">Le thème est synchronisé avec toute l’application.</p>
+                  <button type="button" onClick={() => setDarkMode(!darkMode)} className="btn btn-ghost mt-5"><span className="material-symbols-outlined">{darkMode ? 'light_mode' : 'dark_mode'}</span>{darkMode ? 'Activer le mode clair' : 'Activer le mode sombre'}</button>
+                </article>
+                <article className="card p-5">
+                  <h2 className="font-headline-sm">Sécurité</h2>
+                  <p className="mt-1 font-body-md text-on-surface-variant dark:text-slate-400">Toutes les décisions sensibles peuvent être motivées et suivies dans l’activité récente.</p>
+                  <div className="mt-5 space-y-2">{auditEntries.length ? auditEntries.slice(0, 4).map((item) => <div key={item.id} className="rounded-xl bg-surface-container-low p-3 dark:bg-slate-800"><p className="font-label-lg">{item.action}</p><p className="font-body-sm text-on-surface-variant dark:text-slate-400">{item.target} • {item.reason}</p></div>) : <p className="rounded-xl bg-surface-container-low p-4 font-body-md text-on-surface-variant dark:bg-slate-800 dark:text-slate-400">Aucune modification enregistrée.</p>}</div>
+                </article>
+              </div>
+            </section>
           )}
         </div>
       </main>

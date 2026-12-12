@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import ProfileAvatar from '../user/ProfileAvatar';
 
 export default function AdminHeader({ title, search, onSearch, darkMode, setDarkMode, user, onOpenMenu, pendingCount, reportCount, onSelect }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -47,7 +48,7 @@ export default function AdminHeader({ title, search, onSearch, darkMode, setDark
           <span className="material-symbols-outlined">{darkMode ? 'light_mode' : 'dark_mode'}</span>
         </button>
 
-        {user?.avatarUrl ? <img src={user.avatarUrl} alt={user.fullName || 'Administrateur'} className="h-11 w-11 rounded-xl border border-slate-border object-cover dark:border-slate-700" /> : <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-gradient font-title-md text-on-primary shadow-md">{user?.fullName?.[0] || 'A'}</span>}
+        <ProfileAvatar name={user?.fullName} avatarUrl={user?.avatarUrl} className="h-11 w-11 rounded-xl border border-slate-border dark:border-slate-700" />
 
         {notificationsOpen && (
           <div className="animate-scale-in absolute right-4 top-[64px] w-[calc(100vw-32px)] max-w-md overflow-hidden rounded-2xl border border-slate-border bg-surface-container-lowest shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:right-6">

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import logoSvg from '../../assets/logo.svg';
+import ProfileAvatar from './ProfileAvatar';
 
 const passengerLinks = [
   { to: '/dashboard', label: 'Tableau de bord', icon: 'dashboard', end: true },
@@ -148,8 +149,8 @@ export default function DashboardLayout() {
 
             <div className="relative">
               <button type="button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} aria-label={`Profil de ${user.fullName || 'l’utilisateur'} — ${roleLabel}`} className="relative flex h-10 items-center gap-2 rounded-full border border-slate-border bg-white py-1 pl-1 pr-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 sm:pr-3">
-              <span className="relative h-8 w-8 overflow-hidden rounded-full bg-primary">
-                {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center font-bold text-white">{user.fullName?.[0] || 'U'}</span>}
+              <span className="relative h-8 w-8 overflow-hidden rounded-full">
+                <ProfileAvatar name={user.fullName} avatarUrl={user.avatarUrl} className="h-full w-full rounded-full" />
                 <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white ${isApprovedDriver ? 'bg-primary' : 'bg-vip-yellow'}`} />
               </span>
               <span className="hidden max-w-28 flex-col items-start leading-tight sm:flex">

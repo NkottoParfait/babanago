@@ -1,11 +1,27 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import api from '../services/api';
-import profileOne from '../assets/Gemini_Generated_Image_9xffsf9xffsf9xff.jpeg';
-import profileTwo from '../assets/Gemini_Generated_Image_i7woq6i7woq6i7wo.jpeg';
-import profileThree from '../assets/Gemini_Generated_Image_y7tu6ky7tu6ky7tu.jpeg';
-import profileFour from '../assets/Gemini_Generated_Image_g7xucg7xucg7xucg.jpeg';
 
 const AppContext = createContext(null);
+
+const normalizeAccountUser = (userData) => {
+  if (typeof userData?.avatarUrl !== 'string' || !userData.avatarUrl.includes('Gemini_Generated_Image_')) return userData;
+  const accountUser = { ...userData };
+  delete accountUser.avatarUrl;
+  return accountUser;
+};
+
+const readStoredUser = () => {
+  try {
+    const storedUser = JSON.parse(localStorage.getItem('babana_user')) || null;
+    const normalized = normalizeAccountUser(storedUser);
+    if (storedUser && storedUser !== normalized) {
+      localStorage.setItem('babana_user', JSON.stringify(normalized));
+    }
+    return normalized;
+  } catch {
+    return null;
+  }
+};
 
 export const INITIAL_TRIPS = [
   {
@@ -31,7 +47,6 @@ export const INITIAL_TRIPS = [
       id: 'drv-1',
       fullName: 'Jean-Pierre T.',
       initials: 'JP',
-      avatarUrl: profileThree,
       ratingAvg: 4.9,
       ratingCount: 142,
       subtitle: '99% ponctuel',
@@ -64,7 +79,6 @@ export const INITIAL_TRIPS = [
       id: 'drv-2',
       fullName: 'Samuel E.',
       initials: 'SE',
-      avatarUrl: profileOne,
       ratingAvg: 4.8,
       ratingCount: 78,
       subtitle: 'Conducteur régulier',
@@ -97,7 +111,6 @@ export const INITIAL_TRIPS = [
       id: 'drv-3',
       fullName: 'Nadine M.',
       initials: 'NM',
-      avatarUrl: profileTwo,
       ratingAvg: 5.0,
       ratingCount: 54,
       subtitle: 'Super Conductrice',
@@ -143,13 +156,7 @@ export const INITIAL_TRIPS = [
 
 export function AppProvider({ children }) {
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('babana_theme') === 'dark');
-  const [user, setUser] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('babana_user')) || null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(readStoredUser);
   const [trips, setTrips] = useState(INITIAL_TRIPS);
   const [bookings, setBookings] = useState(() => {
     try {
@@ -252,8 +259,9 @@ export function AppProvider({ children }) {
       .then((res) => {
         const me = res.data?.user;
         if (me) {
-          setUser(me);
-          localStorage.setItem('babana_user', JSON.stringify(me));
+          const normalized = normalizeAccountUser(me);
+          setUser(normalized);
+          localStorage.setItem('babana_user', JSON.stringify(normalized));
         }
       })
       .catch(() => {});
@@ -279,11 +287,47 @@ export function AppProvider({ children }) {
   }, []);
 
   const loginUser = (userData, token = 'demo-jwt-token') => {
-    const index = (userData?.email || userData?.fullName || 'babana').split('').reduce((total, character) => total + character.charCodeAt(0), 0) % PROFILE_IMAGES.length;
-    const userWithAvatar = { ...userData, avatarUrl: userData.avatarUrl || PROFILE_IMAGES[index] };
-    setUser(userWithAvatar);
-    localStorage.setItem('babana_user', JSON.stringify(userWithAvatar));
+    const accountUser = normalizeAccountUser(userData);
+    setUser(accountUser);
+    localStorage.setItem('babana_user', JSON.stringify(accountUser));
     localStorage.setItem('token', token);
+  };
+
+  const updateUser = (userData) => {
+    const accountUser = normalizeAccountUser(userData);
+    setUser(accountUser);
+    localStorage.setItem('babana_user', JSON.stringify(accountUser));
+    const publicProfile = {
+      fullName: accountUser.fullName,
+      firstName: accountUser.firstName,
+      phone: accountUser.phone,
+      address: accountUser.address,
+      avatarUrl: accountUser.avatarUrl,
+    };
+    setTrips((current) => current.map((trip) =>
+      trip.driverId === accountUser.id || trip.driver?.id === accountUser.id
+        ? { ...trip, driver: { ...trip.driver, ...publicProfile } }
+        : trip
+    ));
+    setBookings((current) => current.map((booking) =>
+      {
+        const isPassenger = booking.passengerId === accountUser.id;
+        const isDriver = booking.trip?.driverId === accountUser.id || booking.trip?.driver?.id === accountUser.id;
+        return {
+          ...booking,
+          ...(isPassenger ? {
+            passengerName: accountUser.fullName,
+            passenger: { ...booking.passenger, ...publicProfile },
+          } : {}),
+          ...(isDriver ? {
+            trip: { ...booking.trip, driver: { ...booking.trip.driver, ...publicProfile } },
+          } : {}),
+        };
+      }
+    ));
+    setUsersAdmin((current) => current.map((adminUser) =>
+      adminUser.id === accountUser.id ? { ...adminUser, ...publicProfile } : adminUser
+    ));
   };
 
   const logoutUser = () => {
@@ -412,7 +456,6 @@ export function AppProvider({ children }) {
         ...driver,
         initials: fullName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
         subtitle: 'Conducteur vérifié',
-        avatarUrl: driver.avatarUrl || profileOne,
       },
     };
   };
@@ -424,6 +467,7 @@ export function AppProvider({ children }) {
         setDarkMode,
         user,
         loginUser,
+        updateUser,
         logoutUser,
         trips,
         bookings,
@@ -445,4 +489,3 @@ export function AppProvider({ children }) {
 }
 
 export const useApp = () => useContext(AppContext);
-export const PROFILE_IMAGES = [profileOne, profileTwo, profileThree, profileFour];

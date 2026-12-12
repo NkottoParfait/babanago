@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import ProfileAvatar from '../components/user/ProfileAvatar';
 import useReveal from '../hooks/useReveal';
 
 export default function TripDetailsPage() {
@@ -129,9 +130,7 @@ export default function TripDetailsPage() {
               <h2 className="mb-space-md font-headline-sm text-slate-dark dark:text-white">À propos du conducteur</h2>
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-space-md">
-                  <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-secondary-container font-headline-md text-on-secondary-container shadow-lg ring-4 ring-primary/15">
-                    {trip.driver.avatarUrl ? <img src={trip.driver.avatarUrl} alt={trip.driver.fullName} className="h-full w-full object-cover" /> : trip.driver.initials}
-                  </div>
+                  <ProfileAvatar name={trip.driver.fullName} avatarUrl={trip.driver.avatarUrl} className="h-16 w-16 rounded-full font-headline-md ring-4 ring-primary/15" />
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="font-title-md text-slate-dark dark:text-white">{trip.driver.fullName}</span>
