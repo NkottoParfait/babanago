@@ -278,6 +278,30 @@ export function AppProvider({ children }) {
       });
   }, []);
 
+  // Restaurer et synchroniser le statut utilisateur, notamment après décision administrateur.
+  useEffect(() => {
+    if (!localStorage.getItem('token')) return;
+    let active = true;
+
+    const syncUser = () => {
+      api.get('/auth/me').then((res) => {
+        if (!active) return;
+        const me = res.data?.user;
+        if (me) {
+          setUser(me);
+          localStorage.setItem('babana_user', JSON.stringify(me));
+        }
+      }).catch(() => {});
+    };
+
+    syncUser();
+    const interval = window.setInterval(syncUser, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, []);
+
   const loginUser = (userData, token = 'demo-jwt-token') => {
     const index = (userData?.email || userData?.fullName || 'babana').split('').reduce((total, character) => total + character.charCodeAt(0), 0) % PROFILE_IMAGES.length;
     const userWithAvatar = { ...userData, avatarUrl: userData.avatarUrl || PROFILE_IMAGES[index] };

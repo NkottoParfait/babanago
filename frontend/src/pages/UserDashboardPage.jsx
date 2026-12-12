@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import api from '../services/api';
@@ -435,33 +435,115 @@ function WalletPage({ bookings, user, driverView = false }) {
 }
 
 function DriverApplicationPage({ user, loginUser }) {
-  const [cni, setCni] = useState(user.cniNumber || '');
-  const [license, setLicense] = useState(user.licenseNumber || '');
-  const [vehicle, setVehicle] = useState('');
-  const [plate, setPlate] = useState('');
-  const [color, setColor] = useState('');
-  const [seats, setSeats] = useState('4');
-  const [bio, setBio] = useState(user.driverBio || '');
+  const draftKey = `babana_driver_draft_${user.id}`;
+  const initialDraft = (() => {
+    try { return JSON.parse(localStorage.getItem(draftKey) || '{}'); } catch { return {}; }
+  })();
+
+  const [step, setStep] = useState(Number(initialDraft.step) || 1);
+  const [cni, setCni] = useState(initialDraft.cni ?? user.cniNumber ?? '');
+  const [cniIssueDate, setCniIssueDate] = useState(initialDraft.cniIssueDate ?? '');
+  const [cniExpiryDate, setCniExpiryDate] = useState(initialDraft.cniExpiryDate ?? '');
+  const [license, setLicense] = useState(initialDraft.license ?? user.licenseNumber ?? '');
+  const [licenseIssueDate, setLicenseIssueDate] = useState(initialDraft.licenseIssueDate ?? '');
+  const [licenseExpiryDate, setLicenseExpiryDate] = useState(initialDraft.licenseExpiryDate ?? '');
+  const [vehicle, setVehicle] = useState(initialDraft.vehicle ?? user.vehicles?.[0]?.brandModel ?? '');
+  const [plate, setPlate] = useState(initialDraft.plate ?? user.vehicles?.[0]?.plateNumber ?? '');
+  const [color, setColor] = useState(initialDraft.color ?? user.vehicles?.[0]?.color ?? '');
+  const [seats, setSeats] = useState(initialDraft.seats ?? String(user.vehicles?.[0]?.seats || 4));
+  const [hasAC, setHasAC] = useState(initialDraft.hasAC ?? user.vehicles?.[0]?.hasAC ?? false);
+  const [hasTrunk, setHasTrunk] = useState(initialDraft.hasTrunk ?? user.vehicles?.[0]?.hasTrunk ?? true);
+  const [bio, setBio] = useState(initialDraft.bio ?? user.driverBio ?? '');
+  const [documents, setDocuments] = useState({});
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState(false);
+  const [submissionSuccess, setSubmissionSuccess] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem(draftKey, JSON.stringify({
+      step, cni, cniIssueDate, cniExpiryDate, license, licenseIssueDate, licenseExpiryDate, vehicle, plate, color, seats, hasAC, hasTrunk, bio,
+    }));
+  }, [draftKey, step, cni, cniIssueDate, cniExpiryDate, license, licenseIssueDate, licenseExpiryDate, vehicle, plate, color, seats, hasAC, hasTrunk, bio]);
+
+  const steps = [
+    { title: 'Identité CNI', icon: 'badge' },
+    { title: 'Permis de conduire', icon: 'directions_car' },
+    { title: 'Véhicule', icon: 'garage' },
+    { title: 'Récapitulatif', icon: 'task_alt' },
+  ];
+
+  const documentFields = {
+    cniDocument: 'Photo ou PDF de la CNI',
+    licenseDocument: 'Photo ou PDF du permis',
+    registrationDocument: 'Carte grise',
+    insuranceDocument: 'Attestation d’assurance',
+    technicalInspection: 'Contrôle technique',
+  };
+
+  const setDocument = (field, file) => {
+    setDocuments((current) => ({ ...current, [field]: file || null }));
+  };
+
+  const validateStep = () => {
+    if (step === 1 && (!cni.trim() || !cniIssueDate || !cniExpiryDate)) {
+      setFeedback('Complétez le numéro, la date d’émission et la date de validité de la CNI.');
+      return false;
+    }
+    if (step === 1 && !documents.cniDocument && !user.cniDocumentUrl) {
+      setFeedback('Ajoutez une photo ou un PDF de votre CNI.');
+      return false;
+    }
+    if (step === 2 && (!license.trim() || !licenseIssueDate || !licenseExpiryDate)) {
+      setFeedback('Complétez les informations et les dates de validité du permis.');
+      return false;
+    }
+    if (step === 2 && !documents.licenseDocument && !user.licenseDocumentUrl) {
+      setFeedback('Ajoutez une photo ou un PDF de votre permis.');
+      return false;
+    }
+    if (step === 3 && (!vehicle.trim() || !plate.trim() || Number(seats) < 1)) {
+      setFeedback('Renseignez la marque, l’immatriculation et le nombre de places.');
+      return false;
+    }
+    setFeedback('');
+    return true;
+  };
+
+  const nextStep = () => {
+    if (validateStep()) setStep((current) => Math.min(4, current + 1));
+  };
 
   const submit = async (event) => {
+    event.preventEvent?.();
     event.preventDefault();
     setFeedback('');
     setBusy(true);
     try {
-      const { data } = await api.post('/auth/apply-driver', {
-        cniNumber: cni.trim(),
-        licenseNumber: license.trim(),
-        brandModel: vehicle.trim(),
-        plateNumber: plate.trim(),
-        color: color.trim() || 'Non renseignée',
-        seats: Number(seats),
-        hasAC: false,
-        hasTrunk: true,
-        driverBio: bio.trim(),
+      const form = new FormData();
+      form.append('cniNumber', cni.trim());
+      form.append('cniIssueDate', cniIssueDate);
+      form.append('cniExpiryDate', cniExpiryDate);
+      form.append('licenseNumber', license.trim());
+      form.append('licenseIssueDate', licenseIssueDate);
+      form.append('licenseExpiryDate', licenseExpiryDate);
+      form.append('brandModel', vehicle.trim());
+      form.append('plateNumber', plate.trim());
+      form.append('color', color.trim() || 'Non renseignée');
+      form.append('seats', String(seats));
+      form.append('hasAC', String(hasAC));
+      form.append('hasTrunk', String(hasTrunk));
+      form.append('driverBio', bio.trim());
+      Object.entries(documents).forEach(([field, file]) => {
+        if (file) form.append(field, file);
+      });
+
+      const { data } = await api.post('/auth/apply-driver', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
       loginUser(data.user, localStorage.getItem('token') || 'demo-jwt-token');
+      localStorage.removeItem(draftKey);
+      setDocuments({});
+      setSubmissionSuccess(true);
       setFeedback(data.message || 'Dossier soumis. En attente de validation.');
     } catch (error) {
       setFeedback(error.response?.data?.message || 'La soumission du dossier a échoué. Vérifiez votre connexion et réessayez.');
@@ -470,53 +552,84 @@ function DriverApplicationPage({ user, loginUser }) {
     }
   };
 
+  const progress = (step / steps.length) * 100;
+  const canEdit = user.driverStatus !== 'APPROVED';
+
+  const DocumentPicker = ({ field, label, existingUrl }) => {
+    const file = documents[field];
+    const previewUrl = file ? URL.createObjectURL(file) : null;
+    return (
+      <div className="rounded-xl border border-slate-border/80 p-4 dark:border-slate-700">
+        <div className="flex items-start justify-between gap-3">
+          <div><p className="font-label-lg text-slate-dark dark:text-white">{label}</p><p className="mt-1 text-xs text-slate-500">PDF, JPG, PNG ou WEBP, 8 Mo maximum.</p></div>
+          {file && <button type="button" onClick={() => setDocument(field, null)} className="btn btn-ghost btn-sm"><span className="material-symbols-outlined text-[17px]">delete</span>Supprimer</button>}
+        </div>
+        <input
+          type="file"
+          accept="application/pdf,image/jpeg,image/png,image/webp"
+          onChange={(event) => setDocument(field, event.target.files?.[0] || null)}
+          className="mt-3 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-on-primary"
+        />
+        {(previewUrl || existingUrl) && (
+          <a href={previewUrl || resolveUploadUrl(existingUrl)} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2 text-sm font-semibold text-primary dark:text-primary-fixed"><span className="material-symbols-outlined text-[18px]">visibility</span>Aperçu du document</a>
+        )}
+      </div>
+    );
+  };
+
   return (
     <>
-      <PageHeading eyebrow="Parcours conducteur" title="Devenir conducteur" description="Transmettez les informations requises. La publication de trajets est réservée aux conducteurs validés." />
-      {user.driverStatus === 'PENDING' && <div className="card mb-5 flex items-start gap-3 border-vip-yellow/40 bg-vip-yellow/10 p-5"><span className="material-symbols-outlined text-amber-700 dark:text-vip-yellow">pending</span><div><h2 className="font-title-md text-slate-dark dark:text-white">En attente de validation</h2><p className="mt-1 font-body-md text-slate-600 dark:text-slate-300">Votre dossier a été transmis à l’administration. Les options conducteur seront activées après approbation.</p></div><StatusBadge status={user.driverStatus} /></div>}
-      {user.driverStatus === 'COMPLEMENT_REQUESTED' && <div className="card mb-5 border-vip-yellow/40 bg-vip-yellow/10 p-5"><h2 className="font-title-md text-slate-dark dark:text-white">Complément demandé</h2><p className="mt-1 font-body-md text-slate-600 dark:text-slate-300">L’administration attend des informations supplémentaires. Contactez l’assistance pour connaître les pièces à fournir ; la modification du dossier n’est pas encore prise en charge par l’API.</p></div>}
-      {user.driverStatus === 'REJECTED' && <div className="card mb-5 border-alert-red/20 bg-alert-red/5 p-5"><h2 className="font-title-md text-alert-red">Dossier rejeté</h2><p className="mt-1 font-body-md text-slate-600 dark:text-slate-300">Le statut a été transmis par l’administration. Contactez l’assistance pour connaître les étapes de correction avant une nouvelle demande.</p></div>}
-      {user.driverStatus === 'APPROVED' && <div className="card mb-5 flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="font-title-md text-slate-dark dark:text-white">Votre habilitation est validée</h2><p className="mt-1 font-body-sm text-slate-500 dark:text-slate-400">Les outils conducteur sont débloqués, sans retirer vos options passager.</p></div><Link to="/dashboard/conducteur/trajets" className="btn btn-primary">Accéder à l’espace conducteur</Link></div>}
+      <PageHeading eyebrow="Parcours conducteur" title="Devenir conducteur" description="Complétez les quatre étapes et transmettez les pièces demandées." />
       {feedback && <div role="status" className="mb-4 rounded-xl bg-primary/5 p-3 font-body-sm text-slate-700 dark:text-slate-200">{feedback}</div>}
-      {user.driverStatus !== 'APPROVED' && user.driverStatus !== 'PENDING' && user.driverStatus !== 'REJECTED' && user.driverStatus !== 'COMPLEMENT_REQUESTED' && (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(280px,.8fr)]">
-          <form onSubmit={submit} className="card space-y-5 p-5 sm:p-6">
-            <section>
-              <h2 className="font-headline-sm text-slate-dark dark:text-white">Identité & permis</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label><span className="label">Numéro CNI</span><input required value={cni} onChange={(event) => setCni(event.target.value)} className="field" placeholder="Votre numéro de CNI" /></label>
-                <label><span className="label">Numéro de permis</span><input required value={license} onChange={(event) => setLicense(event.target.value)} className="field" placeholder="Votre numéro de permis" /></label>
-              </div>
-            </section>
-            <section>
-              <h2 className="font-headline-sm text-slate-dark dark:text-white">Véhicule</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <label><span className="label">Marque & modèle</span><input required value={vehicle} onChange={(event) => setVehicle(event.target.value)} className="field" placeholder="Ex. Toyota Corolla" /></label>
-                <label><span className="label">Immatriculation</span><input required value={plate} onChange={(event) => setPlate(event.target.value)} className="field" placeholder="Ex. LT 4521 AB" /></label>
-                <label><span className="label">Couleur</span><input value={color} onChange={(event) => setColor(event.target.value)} className="field" placeholder="Ex. Gris" /></label>
-                <label><span className="label">Places passagers</span><input type="number" min="1" max="8" required value={seats} onChange={(event) => setSeats(event.target.value)} className="field" /></label>
-              </div>
-            </section>
-            <label className="block"><span className="label">Présentation (facultatif)</span><textarea rows="3" value={bio} onChange={(event) => setBio(event.target.value)} className="field" placeholder="Votre expérience et les axes habituels…" /></label>
-            <button disabled={busy} type="submit" className="btn btn-primary w-full sm:w-auto">{busy ? 'Envoi en cours…' : 'Soumettre mon dossier'}</button>
-          </form>
-          <aside className="card h-fit p-5">
-            <h2 className="font-headline-sm text-slate-dark dark:text-white">Étapes de validation</h2>
-            <ol className="mt-4 space-y-4">
-              {['Renseignez votre identité et votre permis.', 'Ajoutez les informations du véhicule.', 'L’administration vérifie votre dossier.', 'Après validation, vos outils conducteur sont activés.'].map((step, index) => <li key={step} className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 font-label-md text-primary dark:bg-primary/20 dark:text-primary-fixed">{index + 1}</span><span className="font-body-md text-slate-600 dark:text-slate-300">{step}</span></li>)}
-            </ol>
-            <div className="mt-5 rounded-xl border border-vip-yellow/40 bg-vip-yellow/10 p-3 font-body-sm text-slate-600 dark:text-slate-300">
-              Préparez votre carte grise, votre assurance et votre contrôle technique. Le serveur actuel ne prend pas encore en charge le téléversement des pièces justificatives.
+
+      {user.driverStatus === 'PENDING' && <div className="card mb-5 flex items-start gap-3 border-vip-yellow/40 bg-vip-yellow/10 p-5"><span className="material-symbols-outlined text-amber-700 dark:text-vip-yellow">pending</span><div><h2 className="font-title-md text-slate-dark dark:text-white">Dossier en cours d’examen</h2><p className="mt-1 font-body-md text-slate-600 dark:text-slate-300">Vous pouvez encore mettre à jour les informations puis transmettre une nouvelle version.</p></div></div>}
+      {user.driverStatus === 'APPROVED' && <div className="card mb-5 flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="font-title-md text-slate-dark dark:text-white">Votre habilitation est validée</h2><p className="mt-1 font-body-sm text-slate-500 dark:text-slate-400">Vos outils conducteur sont disponibles.</p></div><Link to="/dashboard/conducteur/trajets" className="btn btn-primary">Accéder à l’espace conducteur</Link></div>}
+
+      {canEdit && (
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
+          <form onSubmit={submit} className="card p-5 sm:p-6">
+            <div className="mb-6">
+              <div className="flex items-center justify-between gap-3"><p className="font-label-lg text-slate-dark dark:text-white">Étape {step} sur {steps.length}</p><p className="font-title-md text-primary dark:text-primary-fixed">{Math.round(progress)}%</p></div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} /></div>
+              <ol className="mt-4 grid grid-cols-4 gap-2">
+                {steps.map((item, index) => {
+                  const number = index + 1;
+                  const state = number < step ? 'Terminée' : number === step ? 'En cours' : 'À venir';
+                  return <li key={item.title} className={`rounded-xl border p-2 text-center ${number === step ? 'border-primary bg-primary/5 dark:bg-primary/10' : number < step ? 'border-primary/30 bg-primary/5' : 'border-slate-border/70 dark:border-slate-700'}`}><span className="material-symbols-outlined text-[18px] text-primary dark:text-primary-fixed">{item.icon}</span><p className="mt-1 truncate text-xs font-bold">{item.title}</p><p className="mt-0.5 text-[10px] text-slate-500">{state}</p></li>;
+                })}
+              </ol>
             </div>
-          </aside>
+
+            {step === 1 && <section className="space-y-4"><h2 className="font-headline-sm text-slate-dark dark:text-white">Identité et CNI</h2><div className="grid gap-4 sm:grid-cols-3"><label><span className="label">Numéro CNI</span><input required value={cni} onChange={(event) => setCni(event.target.value)} className="field" placeholder="Numéro figurant sur la CNI" /></label><label><span className="label">Date d’émission</span><input required type="date" value={cniIssueDate} onChange={(event) => setCniIssueDate(event.target.value)} className="field" /></label><label><span className="label">Date de validité</span><input required type="date" value={cniExpiryDate} onChange={(event) => setCniExpiryDate(event.target.value)} className="field" /></label></div><DocumentPicker field="cniDocument" label={documentFields.cniDocument} existingUrl={user.cniDocumentUrl} /></section>}
+
+            {step === 2 && <section className="space-y-4"><h2 className="font-headline-sm text-slate-dark dark:text-white">Permis de conduire</h2><div className="grid gap-4 sm:grid-cols-3"><label><span className="label">Numéro de permis</span><input required value={license} onChange={(event) => setLicense(event.target.value)} className="field" /></label><label><span className="label">Date d’émission</span><input required type="date" value={licenseIssueDate} onChange={(event) => setLicenseIssueDate(event.target.value)} className="field" /></label><label><span className="label">Date de validité</span><input required type="date" value={licenseExpiryDate} onChange={(event) => setLicenseExpiryDate(event.target.value)} className="field" /></label></div><DocumentPicker field="licenseDocument" label={documentFields.licenseDocument} existingUrl={user.licenseDocumentUrl} /></section>}
+
+            {step === 3 && <section className="space-y-4"><h2 className="font-headline-sm text-slate-dark dark:text-white">Véhicule et pièces</h2><div className="grid gap-4 sm:grid-cols-2"><label><span className="label">Marque & modèle</span><input required value={vehicle} onChange={(event) => setVehicle(event.target.value)} className="field" placeholder="Ex. Toyota Corolla" /></label><label><span className="label">Immatriculation</span><input required value={plate} onChange={(event) => setPlate(event.target.value)} className="field" placeholder="Ex. LT 4521 AB" /></label><label><span className="label">Couleur</span><input value={color} onChange={(event) => setColor(event.target.value)} className="field" /></label><label><span className="label">Places passagers</span><input type="number" min="1" max="8" required value={seats} onChange={(event) => setSeats(event.target.value)} className="field" /></label></div><div className="grid gap-3 sm:grid-cols-2"><label className="flex items-center gap-3 rounded-xl border border-slate-border p-3 dark:border-slate-700"><input type="checkbox" checked={hasAC} onChange={(event) => setHasAC(event.target.checked)} className="accent-primary" />Climatisation</label><label className="flex items-center gap-3 rounded-xl border border-slate-border p-3 dark:border-slate-700"><input type="checkbox" checked={hasTrunk} onChange={(event) => setHasTrunk(event.target.checked)} className="accent-primary" />Grand coffre</label></div><label className="block"><span className="label">Présentation (facultatif)</span><textarea rows="3" value={bio} onChange={(event) => setBio(event.target.value)} className="field" placeholder="Votre expérience et les axes habituels" /></label><div className="grid gap-4 sm:grid-cols-2"><DocumentPicker field="registrationDocument" label={documentFields.registrationDocument} existingUrl={user.vehicles?.[0]?.registrationDocumentUrl} /><DocumentPicker field="insuranceDocument" label={documentFields.insuranceDocument} existingUrl={user.vehicles?.[0]?.insuranceDocumentUrl} /><DocumentPicker field="technicalInspection" label={documentFields.technicalInspection} existingUrl={user.vehicles?.[0]?.technicalInspectionUrl} /></div></section>}
+
+            {step === 4 && <section className="space-y-4"><h2 className="font-headline-sm text-slate-dark dark:text-white">Récapitulatif</h2><div className="grid gap-3 sm:grid-cols-2"><div className="panel-soft p-4"><p className="text-xs text-slate-500">CNI</p><p className="mt-1 font-label-lg">{cni}</p><p className="mt-1 text-xs text-slate-500">Valable jusqu’au {cniExpiryDate || 'non renseignée'}</p></div><div className="panel-soft p-4"><p className="text-xs text-slate-500">Permis</p><p className="mt-1 font-label-lg">{license}</p><p className="mt-1 text-xs text-slate-500">Valable jusqu’au {licenseExpiryDate || 'non renseignée'}</p></div><div className="panel-soft p-4 sm:col-span-2"><p className="text-xs text-slate-500">Véhicule</p><p className="mt-1 font-label-lg">{vehicle} • {plate} • {seats} places</p><p className="mt-1 text-xs text-slate-500">{color || 'Couleur non renseignée'} • {hasAC ? 'Climatisation' : 'Sans climatisation'}</p></div></div><p className="rounded-xl border border-primary/20 bg-primary/5 p-4 font-body-sm text-slate-600 dark:text-slate-300">Votre dossier sera immédiatement visible par l’administration. Les pièces remplacées seront mises à jour lors de cette soumission.</p></section>}
+
+            <div className="mt-6 flex flex-wrap justify-between gap-3"><button type="button" disabled={step === 1} onClick={() => setStep((current) => Math.max(1, current - 1))} className="btn btn-ghost"><span className="material-symbols-outlined text-[18px]">arrow_back</span>Précédent</button>{step < 4 ? <button type="button" onClick={nextStep} className="btn btn-primary">Suivant<span className="material-symbols-outlined text-[18px]">arrow_forward</span></button> : <button disabled={busy} type="submit" className="btn btn-primary">{busy ? 'Transmission en cours...' : 'Soumettre le dossier'}<span className="material-symbols-outlined text-[18px]">send</span></button>}</div>
+          </form>
+
+          <aside className="card h-fit p-5"><h2 className="font-headline-sm text-slate-dark dark:text-white">Progression du dossier</h2><ol className="mt-4 space-y-3">{steps.map((item, index) => <li key={item.title} className="flex items-center gap-3"><span className={`flex h-8 w-8 items-center justify-center rounded-full ${index + 1 <= step ? 'bg-primary text-on-primary' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'}`}><span className="material-symbols-outlined text-[18px]">{index + 1 < step ? 'check' : item.icon}</span></span><span className="font-label-md text-slate-700 dark:text-slate-300">{item.title}</span></li>)}</ol></aside>
         </div>
       )}
+
+      {submissionSuccess && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-3xl border border-white/40 bg-white p-6 text-center shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-fixed"><span className="material-symbols-outlined text-[38px]">task_alt</span></span>
+            <h2 className="mt-4 font-headline-sm text-slate-dark dark:text-white">Dossier envoyé avec succès</h2>
+            <p className="mt-2 font-body-md text-slate-600 dark:text-slate-300">Votre demande a été transmise à l’administration. Vous recevrez une notification dès qu’elle sera examinée.</p>
+            <button type="button" onClick={() => setSubmissionSuccess(false)} className="btn btn-primary mt-6 w-full">Continuer</button>
+          </div>
+        </div>
+      )}
+
       {import.meta.env.DEV && user.driverStatus !== 'APPROVED' && (
-        <details className="mt-6 rounded-xl border border-slate-border p-4 dark:border-slate-700">
-          <summary className="cursor-pointer font-label-md text-slate-600 dark:text-slate-300">Outils de développement</summary>
-          <p className="mt-2 font-body-sm text-slate-500 dark:text-slate-400">Cette simulation locale ne modifie pas les permissions du serveur.</p>
-          <button type="button" onClick={() => loginUser({ ...user, role: 'DRIVER', driverStatus: 'APPROVED' }, localStorage.getItem('token') || 'demo-jwt-token')} className="btn btn-ghost btn-sm mt-3">Simuler l’habilitation validée</button>
-        </details>
+        <div className="mt-4 rounded-xl border border-vip-yellow/40 bg-vip-yellow/10 p-4 text-center text-sm text-slate-700 dark:border-vip-yellow dark:bg-vip-yellow/10 dark:text-slate-200">
+          <span className="font-semibold">Mode développement :</span> certaines fonctionnalités peuvent être limitées. Le statut de conducteur est fixé à APPRO
+        </div>
       )}
     </>
   );
@@ -549,7 +662,7 @@ function SettingsPage({ user, loginUser, darkMode, setDarkMode }) {
         </section>
         <section className="card p-5">
           <h2 className="font-headline-sm text-slate-dark dark:text-white">Préférences</h2>
-          <label className="mt-4 flex items-center justify-between gap-4"><span><strong className="block font-label-lg text-slate-dark dark:text-white">Mode sombre / nuit</strong><small className="font-body-sm text-slate-500 dark:text-slate-400">Enregistré automatiquement pour cet appareil</small></span><button type="button" role="switch" aria-checked={darkMode} onClick={() => setDarkMode(!darkMode)} className={`relative h-7 w-12 rounded-full transition-colors ${darkMode ? 'bg-primary' : 'bg-slate-300'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${darkMode ? 'translate-x-6' : 'translate-x-1'}`} /></button></label>
+          <label className="mt-4 flex items-center justify-between gap-4"><span><strong className="block font-label-md text-slate-dark dark:text-white">Mode sombre / nuit</strong><small className="font-body-sm text-slate-500 dark:text-slate-400">Enregistré automatiquement pour cet appareil</small></span><button type="button" role="switch" aria-checked={darkMode} onClick={() => setDarkMode(!darkMode)} className={`relative h-7 w-12 rounded-full transition-colors ${darkMode ? 'bg-primary' : 'bg-slate-300'}`}><span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${darkMode ? 'translate-x-6' : 'translate-x-1'}`} /></button></label>
           <label className="mt-5 flex items-center gap-3"><input type="checkbox" checked={notifications} onChange={(event) => setNotifications(event.target.checked)} className="h-4 w-4 accent-primary" /><span className="font-label-md text-slate-700 dark:text-slate-200">Recevoir les notifications dans l’application</span></label>
         </section>
         <section className="card flex flex-wrap items-center justify-between gap-4 p-5">
@@ -567,17 +680,13 @@ function DriverPages({ path, user, bookings, trips }) {
   const ownTrips = trips.filter((trip) => trip.driverId === user.id || trip.driver?.id === user.id);
   const vehicle = user.vehicles?.[0];
   if (path.endsWith('/publier')) {
-    return <PageHeading eyebrow="Espace conducteur" title="Publier un trajet" description="Le formulaire de publication existant est disponible dans l’espace conducteur." action={<Link to="/conducteur" className="btn btn-primary">Ouvrir la publication</Link>} />;
+    return <DriverSpacePage />;
   }
   if (path.endsWith('/vehicule')) {
-    return (
-      <>
-        <PageHeading eyebrow="Espace conducteur" title="Mon véhicule" description="Véhicule associé à votre dossier d’habilitation." />
-        {vehicle ? <div className="card max-w-2xl p-6"><div className="flex items-center gap-4"><span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-fixed"><span className="material-symbols-outlined text-3xl">directions_car</span></span><div><h2 className="font-headline-sm text-slate-dark dark:text-white">{vehicle.brandModel}</h2><p className="font-body-md text-slate-500 dark:text-slate-400">{vehicle.plateNumber} · {vehicle.color}</p></div><span className="ml-auto badge badge-green">Habilité & vérifié</span></div><div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-border pt-4 dark:border-slate-800"><p className="font-body-md text-slate-600 dark:text-slate-300"><strong>{vehicle.seats}</strong> places disponibles</p><p className="font-body-md text-slate-600 dark:text-slate-300">{vehicle.hasAC ? 'Climatisation' : 'Sans climatisation'}</p></div><p className="mt-4 rounded-xl bg-vip-yellow/10 p-3 font-body-sm text-slate-600 dark:text-slate-300">L’état des pièces justificatives n’est pas fourni par l’API actuelle.</p></div> : <EmptyState icon="directions_car" title="Véhicule non chargé" description="Aucun véhicule n’est associé à la session. Reconnectez-vous pour synchroniser votre dossier." />}</>
-    );
+    return <DriverPages path={path} user={user} bookings={bookings} trips={trips} />;
   }
   if (path.endsWith('/habilitation')) {
-    return <><PageHeading eyebrow="Espace conducteur" title="Habilitation validée" description="État de validation communiqué par le serveur." /><div className="card max-w-2xl p-6"><div className="flex items-center gap-4"><span className="material-symbols-outlined text-4xl text-primary dark:text-primary-fixed">verified</span><div><h2 className="font-headline-sm text-slate-dark dark:text-white">Conducteur habilité</h2><p className="mt-1 font-body-sm text-slate-500 dark:text-slate-400">Votre compte est approuvé par l’administration.</p></div><StatusBadge status={user.driverStatus} /></div><div className="mt-5 border-t border-slate-border pt-4 font-body-md text-slate-600 dark:border-slate-800 dark:text-slate-300">CNI : {user.cniNumber || '—'} · Permis : {user.licenseNumber || '—'}<p className="mt-2 font-body-sm text-slate-500 dark:text-slate-400">Le détail des pièces contrôlées n’est pas exposé par le service actuel.</p></div></div></>;
+    return <DriverPages path={path} user={user} bookings={bookings} trips={trips} />;
   }
   return (
     <>
@@ -585,11 +694,19 @@ function DriverPages({ path, user, bookings, trips }) {
       {feedback && <div role="status" className="mb-4 rounded-xl bg-primary/5 p-3 font-body-sm">{feedback}</div>}
       {ownTrips.length ? <div className="grid gap-4 lg:grid-cols-2">{ownTrips.map((trip) => {
         const passengers = bookings.filter((booking) => booking.trip?.id === trip.id);
-        return <article key={trip.id} className="card p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-title-md text-slate-dark dark:text-white">{trip.departureCity} → {trip.arrivalCity}</h2><p className="mt-1 font-body-sm text-slate-500 dark:text-slate-400">{trip.departureDate} · {trip.departureTime} · {formatMoney(trip.priceFcfa)}</p></div><span className={`badge ${trip.isActive === false ? 'badge-slate' : 'badge-green'}`}>{trip.isActive === false ? 'Archivé' : 'Publié'}</span></div><div className="mt-4 flex items-center justify-between border-t border-slate-border pt-3 dark:border-slate-800"><span className="font-body-sm text-slate-600 dark:text-slate-300">{trip.availableSeats ?? '—'} place(s) libres · {passengers.length} réservation(s)</span><button type="button" onClick={() => setFeedback('La modification et l’annulation de trajets ne sont pas encore prises en charge par l’API.')} className="btn btn-ghost btn-sm">Gérer</button></div></article>;
+        return <article key={trip.id} className="card p-5"><div className="flex items-start justify-between gap-3"><div><h2 className="font-title-md text-slate-dark dark:text-white">{trip.departureCity} → {trip.arrivalCity}</h2><p className="mt-1 font-body-sm text-slate-500 dark:text-slate-400">{trip.departureDate} · {trip.departureTime} · {formatMoney(trip.priceFcfa)}</p></div><span className={`badge ${trip.isActive === false ? 'badge-slate' : 'badge-green'}`}>{trip.isActive === false ? 'Archivé' : 'Publié'}</span></div><div className="mt-4 flex items-center justify-between border-t border-slate-border pt-3 dark:border-slate-800"><span className="font-body-sm text-slate-600 dark:text-slate-300">{trip.availableSeats ?? 'Non renseigné'} place(s) libres · {passengers.length} réservation(s)</span><button type="button" onClick={() => setFeedback('La modification et l’annulation de trajets ne sont pas encore prises en charge par l’API.')} className="btn btn-ghost btn-sm">Gérer</button></div></article>;
       })}</div> : <EmptyState icon="route" title="Aucun trajet publié" description="Publiez votre premier trajet pour le proposer aux passagers." action={<Link to="/dashboard/conducteur/publier" className="btn btn-primary mt-4">Publier un trajet</Link>} />}
     </>
   );
 }
+
+const resolveUploadUrl = (url) => {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  const apiBase = api.defaults.baseURL || '';
+  const backendBase = apiBase.replace(/\/api\/?$/, '');
+  return `${backendBase}${url}`;
+};
 
 export default function UserDashboardPage() {
   const { user, bookings = [], trips = [], sendBookingMessage, loginUser, darkMode, setDarkMode } = useApp();
@@ -624,7 +741,7 @@ export default function UserDashboardPage() {
   }
   if (path.includes('/conducteur/')) {
     if (!approved) {
-      return <><PageHeading eyebrow="Espace conducteur" title="Options conducteur verrouillées" description="L’accès sera disponible après validation de votre dossier." /><div className="card max-w-xl p-5"><StatusBadge status={user?.driverStatus || 'NONE'} /><p className="mt-3 font-body-md text-slate-600 dark:text-slate-300">Les options conducteur sont réservées aux comptes dont le statut est APPROVED.</p><Link to="/dashboard/devenir-conducteur" className="btn btn-primary mt-4">Suivre mon dossier</Link></div></>;
+      return <><PageHeading eyebrow="Espace conducteur" title="Options conducteur verrouillées" description="L’accès sera disponible après validation de votre dossier." /><div className="card max-w-xl p-5"><StatusBadge status={user?.driverStatus || 'NONE'} /><p className="mt-3 font-body-md text-slate-600 dark:text-slate-300">Les options conducteur sont réservées aux comptes dont le statut est APPROVED.</p></div></>;
     }
     if (path.endsWith('/paiements')) return <WalletPage bookings={bookings} user={user} driverView />;
     return <DriverPages path={path} user={user} bookings={bookings} trips={trips} />;

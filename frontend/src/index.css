@@ -250,6 +250,9 @@
     opacity: 1;
     transform: none;
   }
+
+  /* DESIGN SYSTEM - composants réutilisables */
+
 }
 
 /* =========================================================
@@ -619,6 +622,16 @@ button:disabled {
 @keyframes car-passenger-bounce {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-1.5px); }
+}
+
+@keyframes otp-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.otp-error-shake {
+  animation: otp-shake .35s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {

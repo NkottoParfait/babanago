@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import logoSvg from '../../assets/logo.svg';
+import api from '../../services/api';
 
 const passengerLinks = [
   { to: '/dashboard', label: 'Tableau de bord', icon: 'dashboard', end: true },
@@ -46,6 +47,7 @@ export default function DashboardLayout() {
   const { user, darkMode, setDarkMode, logoutUser, bookings = [] } = useApp();
   const [query, setQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileNotifications, setProfileNotifications] = useState([]);
   const [profileOpen, setProfileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -56,8 +58,10 @@ export default function DashboardLayout() {
   const isApprovedDriver = user.driverStatus === 'APPROVED';
   const activeBookings = bookings.filter((booking) => !['COMPLETED', 'CANCELLED', 'REJECTED'].includes(booking.status));
   const conversationCount = bookings.filter((booking) => booking.messages?.length > 0).length;
+  const unreadDriverNotifications = profileNotifications.filter((item) => !item.isRead).length;
   const notificationCount = activeBookings.filter((booking) => booking.status === 'PENDING').length +
-    (user.driverStatus === 'PENDING' ? 1 : 0);
+    unreadDriverNotifications +
+    (user.driverStatus === 'PENDING' && unreadDriverNotifications === 0 ? 1 : 0);
   const roleLabel = isApprovedDriver ? 'Conducteur habilité' : user.driverStatus === 'PENDING' ? 'Dossier en cours' : 'Passager';
 
   const submitSearch = (event) => {
@@ -69,6 +73,27 @@ export default function DashboardLayout() {
     logoutUser();
     navigate('/');
   };
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+
+    const loadNotifications = async () => {
+      try {
+        const { data } = await api.get('/auth/notifications');
+        if (active) setProfileNotifications(data.notifications || []);
+      } catch {
+        // Conserve les notifications déjà chargées si l’API est temporairement indisponible.
+      }
+    };
+
+    loadNotifications();
+    const interval = window.setInterval(loadNotifications, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [user?.id]);
 
   return (
     <div className="min-h-screen bg-surface dark:bg-slate-950">
@@ -112,7 +137,15 @@ export default function DashboardLayout() {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setNotificationsOpen((open) => !open)}
+                onClick={async () => {
+                  setNotificationsOpen((open) => !open);
+                  if (!notificationsOpen) {
+                    try {
+                      await api.patch('/auth/notifications/read');
+                      setProfileNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
+                    } catch {}
+                  }
+                }}
                 className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-border bg-white text-slate-600 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                 aria-label="Notifications"
                 aria-expanded={notificationsOpen}
@@ -123,14 +156,17 @@ export default function DashboardLayout() {
               {notificationsOpen && (
                 <div className="absolute right-0 top-12 z-50 w-[min(320px,calc(100vw-24px))] animate-scale-in rounded-2xl border border-slate-border bg-white p-4 shadow-xl dark:border-slate-700 dark:bg-slate-900">
                   <p className="font-title-md text-slate-dark dark:text-white">Notifications</p>
-                  {notificationCount ? (
-                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-                      {activeBookings.filter((booking) => booking.status === 'PENDING').length} réservation(s) à suivre
-                      {user.driverStatus === 'PENDING' ? ' · votre dossier conducteur est en attente' : ''}.
-                    </p>
-                  ) : (
-                    <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Aucune notification en attente.</p>
-                  )}
+                  <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+                    {profileNotifications.length ? profileNotifications.slice(0, 8).map((item) => (
+                      <div key={item.id} className="rounded-xl border border-slate-border/70 p-3 dark:border-slate-700">
+                        <p className="font-label-md text-slate-dark dark:text-white">{item.title}</p>
+                        <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">{item.message}</p>
+                        <p className="mt-1 text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleString('fr-FR')}</p>
+                      </div>
+                    )) : (
+                      <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Aucune notification en attente.</p>
+                    )}
+                  </div>
                   <button type="button" onClick={() => setNotificationsOpen(false)} className="mt-3 font-label-md text-primary hover:underline dark:text-primary-fixed">Fermer</button>
                 </div>
               )}
@@ -147,7 +183,8 @@ export default function DashboardLayout() {
             </button>
 
             <div className="relative">
-              <button type="button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} aria-label={`Profil de ${user.fullName || 'l’utilisateur'} — ${roleLabel}`} className="relative flex h-10 items-center gap-2 rounded-full border border-slate-border bg-white py-1 pl-1 pr-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 sm:pr-3">
+              <button type="button" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} aria-label={`Profil de ${user.fullName || 'l’utilisateur'} — ${roleLabel}`}
+                className="relative flex h-10 items-center gap-2 rounded-full border border-slate-border bg-white py-1 pl-1 pr-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary dark:border-slate-700 dark:bg-slate-900 sm:pr-3">
               <span className="relative h-8 w-8 overflow-hidden rounded-full bg-primary">
                 {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center font-bold text-white">{user.fullName?.[0] || 'U'}</span>}
                 <span className={`absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white ${isApprovedDriver ? 'bg-primary' : 'bg-vip-yellow'}`} />
