@@ -374,58 +374,6 @@ function MessagesPage({ bookings, user, sendBookingMessage, initialBookingId }) 
   );
 }
 
-function DriverPaymentsPage({ bookings, user }) {
-  const driverBookings = bookings.filter((booking) => isDriverBooking(booking, user));
-  const pendingDeposits = driverBookings.filter((booking) => ['PENDING', 'ACCEPTED'].includes(booking.status));
-  const depositTotal = pendingDeposits.reduce((total, booking) => total + Number(booking.depositFcfa || 0), 0);
-
-  return (
-    <>
-      <PageHeading eyebrow="Espace conducteur" title="Acomptes & paiements" description="Suivez les acomptes associés aux réservations de vos trajets publiés." />
-      <div className="mb-5 rounded-xl border border-vip-yellow/40 bg-vip-yellow/10 p-3 font-body-sm text-slate-700 dark:text-slate-200">
-        Les statuts de paiement Mobile Money ne sont pas fournis par le serveur. Les montants ci-dessous sont ceux enregistrés sur les réservations.
-      </div>
-      <section className="card mb-5 flex items-center gap-4 p-5">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-fixed">
-          <span className="material-symbols-outlined">payments</span>
-        </span>
-        <div>
-          <p className="font-label-md text-slate-500 dark:text-slate-400">Acomptes associés aux réservations actives</p>
-          <p className="mt-1 font-title-md tabular-nums text-slate-dark dark:text-white">{formatMoney(depositTotal)}</p>
-        </div>
-      </section>
-      {driverBookings.length ? (
-        <div className="card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left">
-              <thead className="bg-surface-container-low text-label-sm uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                <tr>
-                  <th className="px-5 py-3 font-semibold">Trajet</th>
-                  <th className="px-5 py-3 font-semibold">Passager</th>
-                  <th className="px-5 py-3 font-semibold">Acompte</th>
-                  <th className="px-5 py-3 font-semibold">Réservation</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-border/70 dark:divide-slate-800">
-                {driverBookings.map((booking) => (
-                  <tr key={booking.id}>
-                    <td className="px-5 py-4 font-label-lg text-slate-dark dark:text-white">{booking.trip?.departureCity} → {booking.trip?.arrivalCity}</td>
-                    <td className="px-5 py-4 font-body-md text-slate-600 dark:text-slate-300">{booking.passengerName || booking.passenger?.fullName || 'Passager'} · {booking.seatsBooked || 1} place(s)</td>
-                    <td className="px-5 py-4 font-title-md tabular-nums text-slate-dark dark:text-white">{formatMoney(booking.depositFcfa)}</td>
-                    <td className="px-5 py-4"><StatusBadge status={booking.status} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <EmptyState icon="payments" title="Aucun acompte associé" description="Les acomptes des réservations de vos trajets apparaîtront ici." />
-      )}
-    </>
-  );
-}
-
 function DriverApplicationPage({ user, loginUser }) {
   const [cni, setCni] = useState(user.cniNumber || '');
   const [license, setLicense] = useState(user.licenseNumber || '');
@@ -606,14 +554,13 @@ export default function UserDashboardPage() {
   if (bookingId) {
     return <BookingTicket bookings={bookings} bookingId={bookingId} />;
   }
-  if (path.endsWith('/trajets')) {
+  if (path === '/dashboard/trajets') {
     return <TripsPage user={user} bookings={bookings} onContact={contactBooking} initialQuery={query} />;
   }
   if (path.includes('/conducteur/')) {
     if (!approved) {
       return <><PageHeading eyebrow="Espace conducteur" title="Options conducteur verrouillées" description="L’accès sera disponible après validation de votre dossier." /><div className="card max-w-xl p-5"><StatusBadge status={user?.driverStatus || 'NONE'} /><p className="mt-3 font-body-md text-slate-600 dark:text-slate-300">Les options conducteur sont réservées aux comptes dont le statut est APPROVED.</p><Link to="/dashboard/devenir-conducteur" className="btn btn-primary mt-4">Suivre mon dossier</Link></div></>;
     }
-    if (path.endsWith('/paiements')) return <DriverPaymentsPage bookings={bookings} user={user} />;
     return <DriverPages path={path} user={user} bookings={bookings} trips={trips} />;
   }
   return <DashboardOverview user={user} bookings={bookings} trips={trips} approved={approved} onContact={contactBooking} />;

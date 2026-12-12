@@ -69,6 +69,7 @@ function AppShell() {
             <Route path="devenir-conducteur" element={<UserDashboardPage />} />
             <Route path="parametres" element={<UserDashboardPage />} />
             <Route path="conducteur/publier" element={<ApprovedDriverRoute><DriverSpacePage /></ApprovedDriverRoute>} />
+            <Route path="conducteur/paiements" element={<Navigate to="/dashboard/conducteur/trajets" replace />} />
             <Route path="conducteur/*" element={<UserDashboardPage />} />
           </Route>
           <Route path="/admin-login" element={<AdminLoginPage />} />

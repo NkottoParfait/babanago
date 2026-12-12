@@ -12,7 +12,6 @@ const passengerLinks = [
 const driverLinks = [
   { to: '/dashboard/conducteur/trajets', label: 'Mes trajets publiés', icon: 'route' },
   { to: '/dashboard/conducteur/vehicule', label: 'Mon véhicule', icon: 'directions_car' },
-  { to: '/dashboard/conducteur/paiements', label: 'Acomptes & paiements', icon: 'payments' },
   { to: '/dashboard/conducteur/habilitation', label: 'Habilitation validée', icon: 'verified_user' },
 ];
 
