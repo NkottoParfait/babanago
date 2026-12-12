@@ -1,5 +1,5 @@
 import express from 'express';
-import { register, login, adminLogin, getMe, applyDriver, upgradeSubscription } from '../controllers/auth.controller.js';
+import { register, login, adminLogin, getMe, applyDriver, upgradeSubscription, verifyEmail, resendVerificationCode, getNotifications, markNotificationsRead } from '../controllers/auth.controller.js';
 import { listTrips, getTripById, createTrip } from '../controllers/trip.controller.js';
 import { createBooking, myBookings, updateBookingStatus, sendMessage, createReview } from '../controllers/booking.controller.js';
 import {
@@ -12,6 +12,7 @@ import {
   resolveReport,
 } from '../controllers/admin.controller.js';
 import { protect, requireApprovedDriver, requireAdmin } from '../middleware/auth.middleware.js';
+import { uploadDriverDocuments } from '../middleware/upload.middleware.js';
 
 const router = express.Router();
 
@@ -20,8 +21,13 @@ router.post('/auth/register', register);
 router.post('/auth/login', login);
 router.post('/auth/admin/login', adminLogin);
 router.get('/auth/me', protect, getMe);
-router.post('/auth/apply-driver', protect, applyDriver);
+router.post('/auth/apply-driver', protect, uploadDriverDocuments, applyDriver);
 router.post('/auth/subscription', protect, requireApprovedDriver, upgradeSubscription);
+router.post('/auth/verify-email', verifyEmail);
+router.post('/auth/resend-code', resendVerificationCode);
+router.get('/auth/notifications', protect, getNotifications);
+router.patch('/auth/notifications/mark-as-read', protect, markNotificationsRead);
+router.patch('/auth/notifications/read', protect, markNotificationsRead);
 
 // Trajets (consultation publique visiteur + publication conducteur validé)
 router.get('/trips', listTrips);

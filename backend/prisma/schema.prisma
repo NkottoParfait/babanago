@@ -18,6 +18,7 @@ enum DriverStatus {
   PENDING
   APPROVED
   REJECTED
+  COMPLEMENT_REQUESTED
 }
 
 enum AccountStatus {
@@ -56,8 +57,15 @@ model User {
   role             Role             @default(PASSENGER)
   driverStatus     DriverStatus     @default(NONE)
   accountStatus    AccountStatus    @default(ACTIVE)
-  licenseNumber    String?
   cniNumber        String?
+  cniDocumentUrl   String?
+  cniIssueDate     DateTime?
+  cniExpiryDate    DateTime?
+  licenseNumber    String?
+  licenseDocumentUrl String?
+  licenseIssueDate DateTime?
+  licenseExpiryDate DateTime?
+  driverApplicationUpdatedAt DateTime?
   driverBio        String?
   subscriptionTier SubscriptionTier @default(FREE)
   subscriptionEnds DateTime?
@@ -65,6 +73,11 @@ model User {
   ratingCount      Int              @default(0)
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
+  isVerified                 Boolean          @default(false)
+  verificationCodeHash       String?
+  verificationCodeExpiresAt  DateTime?
+  verificationAttempts       Int              @default(0)
+  verificationLastSentAt     DateTime?
 
   vehicles         Vehicle[]
   tripsAsDriver    Trip[]           @relation("DriverTrips")
@@ -74,6 +87,7 @@ model User {
   reviewsReceived  Review[]         @relation("ReviewsReceived")
   reportsFiled     Report[]         @relation("ReportsFiled")
   reportsAgainst   Report[]         @relation("ReportsAgainst")
+  notifications    Notification[]
 }
 
 model Vehicle {
@@ -86,6 +100,10 @@ model Vehicle {
   hasAC       Boolean  @default(true)
   hasTrunk    Boolean  @default(true)
   createdAt   DateTime @default(now())
+
+  registrationDocumentUrl String?
+  insuranceDocumentUrl    String?
+  technicalInspectionUrl  String?
 
   driver      User     @relation(fields: [driverId], references: [id], onDelete: Cascade)
   trips       Trip[]
@@ -177,4 +195,16 @@ model Report {
   booking     Booking?     @relation(fields: [bookingId], references: [id], onDelete: SetNull)
   reporter    User         @relation("ReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
   reported    User         @relation("ReportsAgainst", fields: [reportedId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

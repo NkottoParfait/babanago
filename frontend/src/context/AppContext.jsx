@@ -386,16 +386,25 @@ export function AppProvider({ children }) {
     }
   };
 
-  const fileReport = (reportData) => {
+  const fileReport = async (reportData) => {
+    const payload = {
+      bookingId: reportData.bookingId || null,
+      reportedId: reportData.reportedId,
+      reason: reportData.reason,
+      description: reportData.description,
+    };
+
+    const { data } = await api.post('/reports', payload);
+
     const item = {
-      id: 'rep-' + Date.now(),
+      id: data.report.id,
       reporterName: user?.fullName || 'Utilisateur',
       reportedName: reportData.reportedName,
       tripRoute: reportData.tripRoute,
-      reason: reportData.reason,
-      description: reportData.description,
-      status: 'OPEN',
-      createdAt: new Date().toISOString().slice(0, 10),
+      reason: data.report.reason,
+      description: data.report.description,
+      status: data.report.status,
+      createdAt: data.report.createdAt?.slice(0, 10) || new Date().toISOString().slice(0, 10),
     };
     setReports((prev) => [item, ...prev]);
     return item;

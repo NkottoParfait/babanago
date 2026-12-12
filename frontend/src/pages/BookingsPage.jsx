@@ -37,18 +37,31 @@ export default function BookingsPage() {
     setReviewComment('');
   };
 
-  const submitReport = (e) => {
+  const submitReport = async (e) => {
     e.preventDefault();
     if (!reportModal) return;
-    fileReport({
-      reportedName: reportModal.trip.driver.fullName,
-      tripRoute: `${reportModal.trip.departureCity} → ${reportModal.trip.arrivalCity}`,
-      reason: reportReason,
-      description: reportDesc,
-    });
-    setFeedback('Votre signalement a été transmis à l’administrateur Babana Go.');
-    setReportModal(null);
-    setReportDesc('');
+    try {
+      const isDriver = reportModal.trip?.driver?.id === user?.id;
+      const reportedId = isDriver
+        ? reportModal.passengerId || reportModal.passenger?.id
+        : reportModal.trip.driver.id;
+      const reportedName = isDriver
+        ? reportModal.passengerName || reportModal.passenger?.fullName || 'Passager'
+        : reportModal.trip.driver.fullName;
+      await fileReport({
+        bookingId: reportModal.id,
+        reportedId,
+        reportedName,
+        tripRoute: `${reportModal.trip.departureCity} → ${reportModal.trip.arrivalCity}`,
+        reason: reportReason,
+        description: reportDesc,
+      });
+      setFeedback('Votre signalement a été transmis à l’administrateur Babana Go.');
+      setReportModal(null);
+      setReportDesc('');
+    } catch (error) {
+      setFeedback(error.response?.data?.message || 'Impossible d’envoyer le signalement.');
+    }
   };
 
   return (

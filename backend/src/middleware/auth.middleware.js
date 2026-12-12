@@ -17,6 +17,14 @@ export const protect = async (req, res, next) => {
     if (user.accountStatus === 'SUSPENDED') {
       return res.status(403).json({ message: 'Votre compte est suspendu. Contactez un administrateur.' });
     }
+    if (!user.isVerified) {
+      return res.status(403).json({
+        code: 'EMAIL_NOT_VERIFIED',
+        message: 'Votre adresse e-mail doit être vérifiée.',
+        email: user.email,
+        requiresVerification: true,
+      });
+    }
     req.user = user;
     next();
   } catch (error) {

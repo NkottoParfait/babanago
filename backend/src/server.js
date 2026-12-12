@@ -33,6 +33,7 @@ app.use(
   })
 );
 app.use(express.json({ limit: '2mb' }));
+app.use('/uploads/driver-documents', express.static(new URL('../uploads/driver-documents/', import.meta.url).pathname));
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
