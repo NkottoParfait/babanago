@@ -1,5 +1,5 @@
 import express from 'express';
-import { register, login, adminLogin, getMe, applyDriver, upgradeSubscription } from '../controllers/auth.controller.js';
+import { register, login, adminLogin, getMe, updateAvatar, applyDriver, upgradeSubscription } from '../controllers/auth.controller.js';
 import { listTrips, getTripById, createTrip } from '../controllers/trip.controller.js';
 import { createBooking, myBookings, updateBookingStatus, sendMessage, createReview } from '../controllers/booking.controller.js';
 import {
@@ -20,6 +20,7 @@ router.post('/auth/register', register);
 router.post('/auth/login', login);
 router.post('/auth/admin/login', adminLogin);
 router.get('/auth/me', protect, getMe);
+router.patch('/auth/avatar', protect, updateAvatar);
 router.post('/auth/apply-driver', protect, applyDriver);
 router.post('/auth/subscription', protect, requireApprovedDriver, upgradeSubscription);
 

@@ -12,6 +12,22 @@ const sanitizeUser = (u) => {
   return safe;
 };
 
+const MAX_AVATAR_SIZE = 1024 * 1024;
+
+const isValidAvatarDataUrl = (value) => {
+  if (typeof value !== 'string') return false;
+  const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if (!match) return false;
+
+  const [, format, encoded] = match;
+  const image = Buffer.from(encoded, 'base64');
+  if (!image.length || image.length > MAX_AVATAR_SIZE || image.toString('base64') !== encoded) return false;
+
+  if (format === 'jpeg') return image[0] === 0xff && image[1] === 0xd8 && image[2] === 0xff;
+  if (format === 'png') return image.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  return image.toString('ascii', 0, 4) === 'RIFF' && image.toString('ascii', 8, 12) === 'WEBP';
+};
+
 export const register = async (req, res) => {
   try {
     const { fullName, email, phone, password } = req.body;
@@ -104,6 +120,24 @@ export const getMe = async (req, res) => {
     include: { vehicles: true },
   });
   return res.json({ user: sanitizeUser(fullUser) });
+};
+
+export const updateAvatar = async (req, res) => {
+  const avatarDataUrl = req.body?.avatarDataUrl;
+  if (avatarDataUrl !== null && !isValidAvatarDataUrl(avatarDataUrl)) {
+    return res.status(400).json({ message: 'Photo invalide. Choisissez un fichier JPEG, PNG ou WebP de 1 Mo maximum.' });
+  }
+
+  try {
+    const updated = await prisma.user.update({
+      where: { id: req.user.id },
+      data: { avatarUrl: avatarDataUrl },
+    });
+    return res.json({ user: sanitizeUser(updated) });
+  } catch (error) {
+    console.error('Erreur lors de la mise à jour de la photo de profil:', error);
+    return res.status(500).json({ message: 'Impossible de mettre à jour la photo de profil.' });
+  }
 };
 
 export const applyDriver = async (req, res) => {

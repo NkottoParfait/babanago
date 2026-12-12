@@ -280,10 +280,44 @@ export function AppProvider({ children }) {
 
   const loginUser = (userData, token = 'demo-jwt-token') => {
     const index = (userData?.email || userData?.fullName || 'babana').split('').reduce((total, character) => total + character.charCodeAt(0), 0) % PROFILE_IMAGES.length;
-    const userWithAvatar = { ...userData, avatarUrl: userData.avatarUrl || PROFILE_IMAGES[index] };
+    const hasAvatar = Object.prototype.hasOwnProperty.call(userData || {}, 'avatarUrl');
+    const userWithAvatar = { ...userData, avatarUrl: hasAvatar ? userData.avatarUrl : PROFILE_IMAGES[index] };
     setUser(userWithAvatar);
     localStorage.setItem('babana_user', JSON.stringify(userWithAvatar));
     localStorage.setItem('token', token);
+  };
+
+  const updateUserAvatar = async (avatarDataUrl) => {
+    if (!user?.id) throw new Error('Connectez-vous pour modifier votre photo de profil.');
+    const applyAvatar = (avatarUrl, userData = {}) => {
+      const updatedUser = { ...user, ...userData, avatarUrl };
+      setUser(updatedUser);
+      setTrips((currentTrips) => currentTrips.map((trip) => {
+        if (trip.driverId !== user.id && trip.driver?.id !== user.id) return trip;
+        return { ...trip, driver: { ...trip.driver, avatarUrl } };
+      }));
+      setBookings((currentBookings) => currentBookings.map((booking) => {
+        if (booking.trip?.driver?.id !== user.id) return booking;
+        return {
+          ...booking,
+          trip: { ...booking.trip, driver: { ...booking.trip.driver, avatarUrl } },
+        };
+      }));
+      return updatedUser;
+    };
+
+    try {
+      const { data } = await api.patch('/auth/avatar', { avatarDataUrl });
+      if (!data.user) throw new Error('Le serveur n’a pas confirmé la mise à jour de la photo.');
+
+      const avatarUrl = data.user.avatarUrl ?? null;
+      const updatedUser = applyAvatar(avatarUrl, data.user);
+      localStorage.setItem('babana_user', JSON.stringify(updatedUser));
+      return { user: updatedUser, persisted: true };
+    } catch (error) {
+      if (error.response?.status !== 404) throw error;
+      return { user: applyAvatar(avatarDataUrl), persisted: false };
+    }
   };
 
   const logoutUser = () => {
@@ -412,7 +446,7 @@ export function AppProvider({ children }) {
         ...driver,
         initials: fullName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(),
         subtitle: 'Conducteur vérifié',
-        avatarUrl: driver.avatarUrl || profileOne,
+        avatarUrl: driver.avatarUrl || null,
       },
     };
   };
@@ -424,6 +458,7 @@ export function AppProvider({ children }) {
         setDarkMode,
         user,
         loginUser,
+        updateUserAvatar,
         logoutUser,
         trips,
         bookings,

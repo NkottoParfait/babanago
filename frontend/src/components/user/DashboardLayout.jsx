@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import logoSvg from '../../assets/logo.svg';
+import ProfilePhotoDialog from './ProfilePhotoDialog';
 
 const passengerLinks = [
   { to: '/dashboard', label: 'Tableau de bord', icon: 'dashboard', end: true },
@@ -41,10 +42,12 @@ function NavigationLink({ item, onClick }) {
 }
 
 export default function DashboardLayout() {
-  const { user, darkMode, setDarkMode, logoutUser, bookings = [] } = useApp();
+  const { user, darkMode, setDarkMode, logoutUser, updateUserAvatar, bookings = [] } = useApp();
   const [query, setQuery] = useState('');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [avatarDialogOpen, setAvatarDialogOpen] = useState(false);
+  const [avatarNotice, setAvatarNotice] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -66,6 +69,23 @@ export default function DashboardLayout() {
   const logout = () => {
     logoutUser();
     navigate('/');
+  };
+
+  const closeAvatarDialog = useCallback(() => setAvatarDialogOpen(false), []);
+  const editAvatar = () => {
+    setProfileOpen(false);
+    setAvatarDialogOpen(true);
+  };
+  const saveAvatar = async (avatarDataUrl) => {
+    const result = await updateUserAvatar(avatarDataUrl);
+    if (result.persisted) {
+      setAvatarNotice(avatarDataUrl ? 'Photo de profil mise à jour.' : 'Photo de profil supprimée.');
+    } else {
+      setAvatarNotice(avatarDataUrl
+        ? 'Photo affichée pour cette session, mais non enregistrée sur le serveur. Elle ne sera pas conservée après rechargement.'
+        : 'Photo retirée pour cette session, mais le serveur ne permet pas encore d’enregistrer cette modification.');
+    }
+    setAvatarDialogOpen(false);
   };
 
   return (
@@ -156,9 +176,10 @@ export default function DashboardLayout() {
               </span>
               </button>
               {profileOpen && (
-                <div className="absolute right-0 top-12 z-50 w-48 animate-scale-in rounded-xl border border-slate-border bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                  <Link onClick={() => setProfileOpen(false)} to="/dashboard/parametres" className="flex min-h-10 items-center gap-2 rounded-lg px-3 font-label-md text-slate-700 hover:bg-primary/5 dark:text-slate-200 dark:hover:bg-slate-800"><span className="material-symbols-outlined text-[18px]">settings</span>Paramètres</Link>
-                  <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left font-label-md text-alert-red hover:bg-alert-red/10"><span className="material-symbols-outlined text-[18px]">logout</span>Déconnexion</button>
+                <div className="absolute right-0 top-12 z-50 w-64 animate-scale-in rounded-xl border border-slate-border bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                  <button type="button" onClick={editAvatar} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left font-label-md text-slate-700 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/5 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-200 dark:hover:bg-slate-800"><span className="material-symbols-outlined text-[18px]">photo_camera</span>Modifier la photo de profil</button>
+                  <Link onClick={() => setProfileOpen(false)} to="/dashboard/parametres" className="flex min-h-10 items-center gap-2 rounded-lg px-3 font-label-md text-slate-700 transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary/5 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-200 dark:hover:bg-slate-800"><span className="material-symbols-outlined text-[18px]">settings</span>Paramètres</Link>
+                  <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left font-label-md text-alert-red transition-all duration-200 hover:-translate-y-0.5 hover:bg-alert-red/10 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-alert-red"><span className="material-symbols-outlined text-[18px]">logout</span>Déconnexion</button>
                 </div>
               )}
             </div>
@@ -169,9 +190,16 @@ export default function DashboardLayout() {
       <div className="mx-auto flex max-w-[1600px]">
         <aside className="sticky top-[68px] hidden h-[calc(100vh-68px)] w-[260px] shrink-0 flex-col border-r border-slate-border/70 bg-surface-container-lowest p-4 dark:border-slate-800 dark:bg-slate-950 lg:flex">
           <div className="mb-5 rounded-2xl bg-brand-gradient p-4 text-white">
-            <p className="font-label-sm uppercase tracking-wider text-white/75">Espace personnel</p>
-            <p className="mt-1 truncate font-title-md">{user.fullName || 'Bienvenue'}</p>
-            <p className="mt-1 font-body-sm text-white/80">{roleLabel}</p>
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/20 font-title-md ring-2 ring-white/40">
+                {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" /> : user.fullName?.trim()?.[0]?.toUpperCase() || 'U'}
+              </span>
+              <span className="min-w-0">
+                <span className="block font-label-sm uppercase tracking-wider text-white/75">Espace personnel</span>
+                <strong className="mt-1 block truncate font-title-md">{user.fullName || 'Bienvenue'}</strong>
+                <span className="mt-1 block font-body-sm text-white/80">{roleLabel}</span>
+              </span>
+            </div>
           </div>
 
           <nav className="flex-1 space-y-1" aria-label="Menu du tableau de bord">
@@ -213,7 +241,8 @@ export default function DashboardLayout() {
         </aside>
 
         <main className="min-w-0 flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-10">
-          <Outlet />
+          {avatarNotice && <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3 font-body-sm text-slate-700 dark:text-slate-200">{avatarNotice}<button type="button" onClick={() => setAvatarNotice('')} className="font-label-md text-primary underline dark:text-primary-fixed">Fermer</button></div>}
+          <Outlet context={{ onEditProfilePhoto: editAvatar }} />
         </main>
       </div>
 
@@ -225,6 +254,7 @@ export default function DashboardLayout() {
           </NavLink>
         ))}
       </nav>
+      {avatarDialogOpen && <ProfilePhotoDialog avatarUrl={user.avatarUrl} fullName={user.fullName} onClose={closeAvatarDialog} onSave={saveAvatar} />}
     </div>
   );
 }

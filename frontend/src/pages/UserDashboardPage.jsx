@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import api from '../services/api';
 
@@ -462,7 +462,7 @@ function DriverApplicationPage({ user, loginUser }) {
   );
 }
 
-function SettingsPage({ user, loginUser, darkMode, setDarkMode }) {
+function SettingsPage({ user, loginUser, darkMode, setDarkMode, onEditProfilePhoto }) {
   const [name, setName] = useState(user.fullName || '');
   const [phone, setPhone] = useState(user.phone || '');
   const [feedback, setFeedback] = useState('');
@@ -478,6 +478,19 @@ function SettingsPage({ user, loginUser, darkMode, setDarkMode }) {
       <PageHeading eyebrow="Compte" title="Paramètres" description="Gérez vos informations, vos préférences d’affichage et la sécurité de votre compte." />
       {feedback && <div role="status" className="mb-4 rounded-xl bg-primary/5 p-3 font-body-sm text-slate-700 dark:text-slate-200">{feedback}</div>}
       <form onSubmit={save} className="max-w-3xl space-y-5">
+        <section className="card flex flex-wrap items-center gap-4 p-5">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 font-headline-sm text-primary ring-2 ring-primary/15 dark:bg-primary/20 dark:text-primary-fixed">
+            {user.avatarUrl ? <img src={user.avatarUrl} alt={`Photo de profil de ${user.fullName}`} className="h-full w-full object-cover" /> : user.fullName?.trim()?.[0]?.toUpperCase() || 'U'}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-headline-sm text-slate-dark dark:text-white">Photo de profil</h2>
+            <p className="mt-1 font-body-sm text-slate-500 dark:text-slate-400">Photo du compte, indépendante des pièces d’habilitation conducteur.</p>
+          </div>
+          <button type="button" onClick={onEditProfilePhoto} className="btn btn-ghost transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <span className="material-symbols-outlined">photo_camera</span>
+            Modifier la photo
+          </button>
+        </section>
         <section className="card p-5">
           <h2 className="font-headline-sm text-slate-dark dark:text-white">Informations personnelles</h2>
           <p className="mt-2 font-body-sm text-slate-500 dark:text-slate-400">L’API actuelle ne permet pas encore de synchroniser les modifications de profil avec le serveur.</p>
@@ -533,6 +546,7 @@ function DriverPages({ path, user, bookings, trips }) {
 
 export default function UserDashboardPage() {
   const { user, bookings = [], trips = [], sendBookingMessage, loginUser, darkMode, setDarkMode } = useApp();
+  const { onEditProfilePhoto } = useOutletContext();
   const location = useLocation();
   const navigate = useNavigate();
   const path = location.pathname.replace(/\/+$/, '') || '/dashboard';
@@ -549,7 +563,7 @@ export default function UserDashboardPage() {
     return <DriverApplicationPage user={user} loginUser={loginUser} />;
   }
   if (path.endsWith('/parametres')) {
-    return <SettingsPage user={user} loginUser={loginUser} darkMode={darkMode} setDarkMode={setDarkMode} />;
+    return <SettingsPage user={user} loginUser={loginUser} darkMode={darkMode} setDarkMode={setDarkMode} onEditProfilePhoto={onEditProfilePhoto} />;
   }
   if (bookingId) {
     return <BookingTicket bookings={bookings} bookingId={bookingId} />;
