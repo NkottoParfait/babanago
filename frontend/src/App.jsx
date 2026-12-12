@@ -64,7 +64,7 @@ function AppShell() {
             <Route index element={<UserDashboardPage />} />
             <Route path="trajets" element={<UserDashboardPage />} />
             <Route path="messagerie" element={<UserDashboardPage />} />
-            <Route path="portefeuille" element={<UserDashboardPage />} />
+            <Route path="portefeuille" element={<Navigate to="/dashboard" replace />} />
             <Route path="billet/:bookingId" element={<UserDashboardPage />} />
             <Route path="devenir-conducteur" element={<UserDashboardPage />} />
             <Route path="parametres" element={<UserDashboardPage />} />

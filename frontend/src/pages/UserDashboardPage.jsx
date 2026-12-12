@@ -123,13 +123,13 @@ function BookingTable({ bookings, onContact, query = '', user }) {
   );
 }
 
-function DashboardOverview({ user, bookings, trips, approved, onContact, walletBalance }) {
+function DashboardOverview({ user, bookings, trips, approved, onContact }) {
   const passengerBookings = bookings.filter((booking) => isPassengerBooking(booking, user));
   const active = passengerBookings.filter((booking) => ['ACCEPTED', 'PENDING'].includes(booking.status));
   const activeTrip = active.find((booking) => booking.status === 'ACCEPTED');
   const activeDriverTrip = trips.find((trip) => (trip.driverId === user.id || trip.driver?.id === user.id) && trip.isActive !== false);
   const activeDriverBookings = activeDriverTrip ? bookings.filter((booking) => booking.trip?.id === activeDriverTrip.id) : [];
-  const heldDeposits = active.reduce((sum, booking) => sum + Number(booking.depositFcfa || 0), 0);
+  const conversations = bookings.filter((booking) => booking.messages?.length > 0).length;
   const [tripTab, setTripTab] = useState('ALL');
   const shown = tripTab === 'PASSENGER'
     ? passengerBookings
@@ -140,7 +140,7 @@ function DashboardOverview({ user, bookings, trips, approved, onContact, walletB
   const cards = [
     { label: 'Trajet en cours', value: activeTrip ? `${activeTrip.trip.departureCity} → ${activeTrip.trip.arrivalCity}` : 'Aucun trajet actif', hint: activeTrip ? `Départ ${activeTrip.trip.departureDate} · ${activeTrip.trip.departureTime}` : 'Vos réservations confirmées seront ici', icon: 'route', tone: 'bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-fixed' },
     { label: 'Réservations actives', value: String(active.length), hint: `${passengerBookings.length} réservation(s) au total`, icon: 'confirmation_number', tone: 'bg-vip-yellow/20 text-amber-700 dark:text-vip-yellow' },
-    { label: 'Portefeuille / acomptes', value: formatMoney(walletBalance), hint: `${formatMoney(heldDeposits)} d’acomptes réservés`, icon: 'account_balance_wallet', tone: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+    { label: 'Conversations', value: String(conversations), hint: 'Messages liés à vos réservations', icon: 'forum', tone: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', to: '/dashboard/messagerie' },
   ];
 
   return (
@@ -191,16 +191,19 @@ function DashboardOverview({ user, bookings, trips, approved, onContact, walletB
       )}
 
       <section className="mb-7 grid gap-4 md:grid-cols-3">
-        {cards.map((card) => (
-          <article key={card.label} className="card flex items-start gap-4 p-5">
+        {cards.map((card) => {
+          const Card = card.to ? Link : 'article';
+          return (
+          <Card key={card.label} {...(card.to ? { to: card.to } : {})} className="card card-lift flex items-start gap-4 p-5">
             <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${card.tone}`}><span className="material-symbols-outlined">{card.icon}</span></span>
             <div className="min-w-0">
               <p className="font-label-md text-slate-500 dark:text-slate-400">{card.label}</p>
               <p className="mt-1 truncate font-title-md text-slate-dark dark:text-white">{card.value}</p>
               <p className="mt-1 truncate font-body-sm text-slate-500 dark:text-slate-400">{card.hint}</p>
             </div>
-          </article>
-        ))}
+          </Card>
+          );
+        })}
       </section>
 
       <section>
@@ -371,65 +374,54 @@ function MessagesPage({ bookings, user, sendBookingMessage, initialBookingId }) 
   );
 }
 
-function readWallet(userId) {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(`babana_wallet_${userId}`) || 'null');
-    return parsed && Array.isArray(parsed.transactions) ? parsed : { transactions: [] };
-  } catch {
-    return { transactions: [] };
-  }
-}
-
-function WalletPage({ bookings, user, driverView = false }) {
-  const [wallet, setWallet] = useState(() => readWallet(user.id));
-  const [amount, setAmount] = useState('');
-  const [method, setMethod] = useState('Orange Money');
-  const [feedback, setFeedback] = useState('');
-  const reservations = bookings.filter((booking) =>
-    ['PENDING', 'ACCEPTED'].includes(booking.status) &&
-    (driverView ? isDriverBooking(booking, user) : isPassengerBooking(booking, user))
-  );
-  const held = reservations.reduce((sum, booking) => sum + Number(booking.depositFcfa || 0), 0);
-  const saveRequest = (kind) => {
-    const value = Number(amount);
-    if (!Number.isFinite(value) || value <= 0) {
-      setFeedback('Saisissez un montant valide supérieur à zéro.');
-      return;
-    }
-    const transaction = { id: `demo-${Date.now()}`, kind, amount: value, method, status: 'PENDING', date: new Date().toISOString() };
-    const next = { ...wallet, transactions: [transaction, ...wallet.transactions] };
-    setWallet(next);
-    localStorage.setItem(`babana_wallet_${user.id}`, JSON.stringify(next));
-    setFeedback(`${kind === 'RECHARGE' ? 'Demande de recharge' : 'Demande de remboursement'} enregistrée en démonstration. Aucun paiement réel n’a été effectué.`);
-    setAmount('');
-  };
+function DriverPaymentsPage({ bookings, user }) {
+  const driverBookings = bookings.filter((booking) => isDriverBooking(booking, user));
+  const pendingDeposits = driverBookings.filter((booking) => ['PENDING', 'ACCEPTED'].includes(booking.status));
+  const depositTotal = pendingDeposits.reduce((total, booking) => total + Number(booking.depositFcfa || 0), 0);
 
   return (
     <>
-      <PageHeading eyebrow={driverView ? 'Espace conducteur' : 'Espace passager'} title={driverView ? 'Acomptes & paiements' : 'Portefeuille & acomptes'} description="Consultez les acomptes liés à vos réservations et vos demandes de paiement." />
-      <div className="mb-5 rounded-xl border border-vip-yellow/40 bg-vip-yellow/10 p-3 font-body-sm text-slate-700 dark:text-slate-200"><strong>Mode démonstration :</strong> le dépôt, le rechargement et le remboursement ne sont pas encore connectés à un prestataire de paiement.</div>
-      {feedback && <div role="status" className="mb-4 rounded-xl bg-primary/5 p-3 font-body-sm text-slate-700 dark:text-slate-200">{feedback}<button type="button" onClick={() => setFeedback('')} className="ml-3 font-bold text-primary underline dark:text-primary-fixed">Fermer</button></div>}
-      <section className="mb-6 grid gap-4 md:grid-cols-3">
-        {[['Solde disponible', '0 FCFA', 'account_balance_wallet'], ['Acomptes réservés', formatMoney(held), 'lock_clock'], ['Moyens de paiement', 'Mobile Money', 'payments']].map(([label, value, icon]) => (
-          <article key={label} className="card flex items-center gap-4 p-5"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-fixed"><span className="material-symbols-outlined">{icon}</span></span><div><p className="font-label-md text-slate-500 dark:text-slate-400">{label}</p><p className="mt-1 font-title-md text-slate-dark dark:text-white">{value}</p></div></article>
-        ))}
-      </section>
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,.7fr)]">
-        <section className="card p-5">
-          <h2 className="font-headline-sm text-slate-dark dark:text-white">Acomptes liés aux réservations</h2>
-          {reservations.length ? <div className="mt-4 divide-y divide-slate-border dark:divide-slate-800">{reservations.map((booking) => <div key={booking.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-label-lg text-slate-dark dark:text-white">{booking.trip?.departureCity} → {booking.trip?.arrivalCity}</p><p className="mt-1 font-body-sm text-slate-500 dark:text-slate-400">Réservation {booking.id.slice(-6)} · {booking.trip?.departureDate || 'Date à confirmer'}</p></div><div className="text-right"><p className="font-title-md tabular-nums text-slate-dark dark:text-white">{formatMoney(booking.depositFcfa)}</p><StatusBadge status={booking.status} /></div></div>)}</div> : <p className="mt-3 font-body-md text-slate-500 dark:text-slate-400">Aucun acompte bloqué pour l’instant.</p>}
-        </section>
-        <section className="card p-5">
-          <h2 className="font-headline-sm text-slate-dark dark:text-white">Actions portefeuille</h2>
-          <label className="mt-4 block"><span className="label">Montant (FCFA)</span><input type="number" min="1" value={amount} onChange={(event) => setAmount(event.target.value)} className="field" placeholder="Ex. 5 000" /></label>
-          <label className="mt-3 block"><span className="label">Moyen de paiement</span><select value={method} onChange={(event) => setMethod(event.target.value)} className="field"><option>Orange Money</option><option>MTN Mobile Money</option><option>Espèces au départ</option></select></label>
-          <div className="mt-4 grid grid-cols-2 gap-2"><button type="button" onClick={() => saveRequest('RECHARGE')} className="btn btn-primary px-3">Recharger</button><button type="button" onClick={() => saveRequest('REFUND')} className="btn btn-ghost px-3">Demander un remboursement</button></div>
-        </section>
+      <PageHeading eyebrow="Espace conducteur" title="Acomptes & paiements" description="Suivez les acomptes associés aux réservations de vos trajets publiés." />
+      <div className="mb-5 rounded-xl border border-vip-yellow/40 bg-vip-yellow/10 p-3 font-body-sm text-slate-700 dark:text-slate-200">
+        Les statuts de paiement Mobile Money ne sont pas fournis par le serveur. Les montants ci-dessous sont ceux enregistrés sur les réservations.
       </div>
-      <section className="mt-6">
-        <h2 className="mb-3 font-headline-sm text-slate-dark dark:text-white">Historique des demandes</h2>
-        {wallet.transactions.length ? <div className="card divide-y divide-slate-border px-5 dark:divide-slate-800">{wallet.transactions.map((transaction) => <div key={transaction.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div><p className="font-label-lg text-slate-dark dark:text-white">{transaction.kind === 'RECHARGE' ? 'Recharge demandée' : 'Remboursement demandé'} · {transaction.method}</p><p className="font-body-sm text-slate-500 dark:text-slate-400">{new Date(transaction.date).toLocaleString('fr-FR')}</p></div><div className="text-right"><p className="font-title-md tabular-nums text-slate-dark dark:text-white">{formatMoney(transaction.amount)}</p><StatusBadge status={transaction.status} /></div></div>)}</div> : <p className="card p-5 font-body-md text-slate-500 dark:text-slate-400">Aucune demande de transaction.</p>}
+      <section className="card mb-5 flex items-center gap-4 p-5">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-fixed">
+          <span className="material-symbols-outlined">payments</span>
+        </span>
+        <div>
+          <p className="font-label-md text-slate-500 dark:text-slate-400">Acomptes associés aux réservations actives</p>
+          <p className="mt-1 font-title-md tabular-nums text-slate-dark dark:text-white">{formatMoney(depositTotal)}</p>
+        </div>
       </section>
+      {driverBookings.length ? (
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left">
+              <thead className="bg-surface-container-low text-label-sm uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                <tr>
+                  <th className="px-5 py-3 font-semibold">Trajet</th>
+                  <th className="px-5 py-3 font-semibold">Passager</th>
+                  <th className="px-5 py-3 font-semibold">Acompte</th>
+                  <th className="px-5 py-3 font-semibold">Réservation</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-border/70 dark:divide-slate-800">
+                {driverBookings.map((booking) => (
+                  <tr key={booking.id}>
+                    <td className="px-5 py-4 font-label-lg text-slate-dark dark:text-white">{booking.trip?.departureCity} → {booking.trip?.arrivalCity}</td>
+                    <td className="px-5 py-4 font-body-md text-slate-600 dark:text-slate-300">{booking.passengerName || booking.passenger?.fullName || 'Passager'} · {booking.seatsBooked || 1} place(s)</td>
+                    <td className="px-5 py-4 font-title-md tabular-nums text-slate-dark dark:text-white">{formatMoney(booking.depositFcfa)}</td>
+                    <td className="px-5 py-4"><StatusBadge status={booking.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <EmptyState icon="payments" title="Aucun acompte associé" description="Les acomptes des réservations de vos trajets apparaîtront ici." />
+      )}
     </>
   );
 }
@@ -600,15 +592,10 @@ export default function UserDashboardPage() {
   const bookingId = path.match(/\/dashboard\/billet\/([^/]+)$/)?.[1];
   const query = useMemo(() => new URLSearchParams(location.search).get('q') || '', [location.search]);
   const approved = user?.driverStatus === 'APPROVED';
-  const passengerBookings = bookings.filter((booking) => isPassengerBooking(booking, user));
-  const walletBalance = 0;
   const contactBooking = (booking) => navigate(`/dashboard/messagerie?booking=${encodeURIComponent(booking.id)}`);
 
   if (path.endsWith('/messagerie')) {
     return <MessagesPage bookings={bookings} user={user} sendBookingMessage={sendBookingMessage} initialBookingId={initialBookingId} />;
-  }
-  if (path.endsWith('/portefeuille')) {
-    return <WalletPage bookings={bookings} user={user} />;
   }
   if (path.endsWith('/devenir-conducteur')) {
     return <DriverApplicationPage user={user} loginUser={loginUser} />;
@@ -626,8 +613,8 @@ export default function UserDashboardPage() {
     if (!approved) {
       return <><PageHeading eyebrow="Espace conducteur" title="Options conducteur verrouillées" description="L’accès sera disponible après validation de votre dossier." /><div className="card max-w-xl p-5"><StatusBadge status={user?.driverStatus || 'NONE'} /><p className="mt-3 font-body-md text-slate-600 dark:text-slate-300">Les options conducteur sont réservées aux comptes dont le statut est APPROVED.</p><Link to="/dashboard/devenir-conducteur" className="btn btn-primary mt-4">Suivre mon dossier</Link></div></>;
     }
-    if (path.endsWith('/paiements')) return <WalletPage bookings={bookings} user={user} driverView />;
+    if (path.endsWith('/paiements')) return <DriverPaymentsPage bookings={bookings} user={user} />;
     return <DriverPages path={path} user={user} bookings={bookings} trips={trips} />;
   }
-  return <DashboardOverview user={user} bookings={bookings} trips={trips} approved={approved} onContact={contactBooking} walletBalance={walletBalance} />;
+  return <DashboardOverview user={user} bookings={bookings} trips={trips} approved={approved} onContact={contactBooking} />;
 }
